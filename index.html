@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>Editool</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%237c6cff'/%3E%3Cpath d='M42 17H22v30h20M22 32h16' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">E</div><span>Editool</span><span class="version">PREVIEW</span></div>
+      <nav class="top-actions"><button id="undoBtn" class="icon-btn" title="元に戻す">↶</button><button id="redoBtn" class="icon-btn" title="やり直す">↷</button><span class="top-divider"></span><button class="subtle-btn" id="saveBtn">保存</button><button class="export-btn" id="exportBtn">書き出し</button></nav>
+    </header>
+    <main class="workspace">
+      <aside class="media-panel panel">
+        <div class="panel-heading"><div><span class="eyebrow">PROJECT</span><h2>メディア</h2></div><button id="importBtn" class="plus-btn" title="素材を追加">＋</button></div>
+        <div class="media-tabs"><button class="active">素材</button><button>音声</button><button>テキスト</button></div>
+        <div class="import-drop" id="dropZone"><div class="upload-icon">＋</div><strong>素材を追加</strong><span>クリックまたはドラッグ＆ドロップ</span><small>動画・画像・音声</small></div>
+        <div class="asset-list" id="assetList"><div class="empty-state">読み込んだ素材が<br>ここに表示されます</div></div>
+        <input id="fileInput" type="file" accept="video/*,audio/*,image/*" multiple hidden>
+      </aside>
+      <section class="center-panel">
+        <section class="preview-panel panel">
+          <div class="panel-heading preview-heading"><div><span class="eyebrow">CANVAS</span><h2>プレビュー</h2></div><div class="preview-tools"><span id="previewResolution">1920 × 1080</span><button class="icon-btn" id="fitBtn" title="表示を合わせる">⛶</button></div></div>
+          <div class="preview-stage" id="previewStage"><div class="preview-placeholder"><div class="play-symbol">▶</div><strong>Editool</strong><span>素材をタイムラインに追加すると、ここで確認できます</span></div><video id="videoPreview" playsinline hidden></video><img id="imagePreview" hidden alt="プレビュー"><div class="watermark" id="watermark">Editool</div></div>
+          <div class="transport"><button class="icon-btn" id="toStartBtn">|◀</button><button class="play-btn" id="playBtn">▶</button><button class="icon-btn" id="toEndBtn">▶|</button><span class="timecode" id="timecode">00:00:00.00</span><span class="transport-spacer"></span><span class="eyebrow">PREVIEW</span><select id="previewQuality"><option>低</option><option selected>中</option><option>高</option></select></div>
+        </section>
+        <section class="timeline-panel panel">
+          <div class="timeline-header"><div><span class="eyebrow">SEQUENCE</span><h2>タイムライン</h2></div><div class="timeline-actions"><button class="tool-btn" id="addTrackBtn">＋ トラック</button><button class="tool-btn" id="deleteBtn">削除</button><button class="icon-btn" id="zoomOutBtn">−</button><input id="zoomSlider" type="range" min="30" max="180" value="80"><button class="icon-btn" id="zoomInBtn">＋</button></div></div>
+          <div class="timeline-scroll" id="timelineScroll"><div class="timeline-inner" id="timelineInner"><div class="ruler-row"><div class="track-label ruler-label">時間</div><div class="ruler" id="ruler"></div></div><div id="tracks"></div></div></div>
+          <div class="timeline-footer"><span id="selectionInfo">素材を選択してください</span><span>Ctrl＋クリックで複数選択 · Shift＋クリックで範囲選択</span></div>
+        </section>
+      </section>
+      <aside class="inspector-panel panel">
+        <div class="panel-heading"><div><span class="eyebrow">INSPECTOR</span><h2>プロパティ</h2></div></div>
+        <div id="inspectorContent" class="inspector-content"><div class="empty-state">タイムライン上の素材を<br>選択すると設定できます</div></div>
+      </aside>
+    </main>
+    <footer class="statusbar"><span><i class="status-dot"></i> 準備完了</span><span>EDITOOL · LOCAL PROJECT</span></footer>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
