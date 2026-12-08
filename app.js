@@ -20,7 +20,7 @@ $('newProjectBtn').onclick=()=>enterEditor();
 $('homeImportBtn').onclick=()=>$('homeFileInput').click();
 $('homeFileInput').onchange=e=>enterEditor(e.target.files);
 $('homeBtn').onclick=()=>{$('appShell').hidden=true;$('homeScreen').hidden=false;};
-const fmt=(s)=>{const m=Math.floor(s/60),sec=Math.floor(s%60),cs=Math.floor((s%1)*100);return [m,sec,cs].map((n)=>String(n).padStart(2,'0')).join(':')};
+const fmt=(s)=>{const h=Math.floor(s/3600),m=Math.floor(s/60)%60,sec=Math.floor(s%60),cs=Math.floor((s%1)*100);return [h,m,sec].map(n=>String(n).padStart(2,'0')).join(':')+'.'+String(cs).padStart(2,'0')};
 const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function snapshot(){state.undo.push(JSON.stringify(state.tracks));if(state.undo.length>40)state.undo.shift();state.redo=[];updateHistoryButtons()}
 function updateHistoryButtons(){ $('undoBtn').disabled=!state.undo.length; $('redoBtn').disabled=!state.redo.length; $('undoBtn').style.opacity=state.undo.length?'1':'.35'; $('redoBtn').style.opacity=state.redo.length?'1':'.35'; }
