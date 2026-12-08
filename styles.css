@@ -85,3 +85,13 @@
 
 #previewCanvas{display:block;width:100%;height:100%;object-fit:contain;background:#08090d}
 #videoPreview,#imagePreview{display:none!important}
+
+
+/* Aspect-aware preview viewport and direct canvas manipulation */
+.preview-viewport{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0 14px;container-type:size}
+.preview-viewport .preview-stage{flex:none;width:min(100cqw,calc(100cqh * var(--preview-ratio,1.7777778)));height:min(100cqh,calc(100cqw / var(--preview-ratio,1.7777778)));max-width:100%;max-height:100%;margin:0;aspect-ratio:var(--preview-ratio,16/9)}
+#previewCanvas{touch-action:none;cursor:move}
+.preview-panel:fullscreen{width:100vw;height:100vh;border:0;border-radius:0;padding:16px;background:#101116;display:flex;flex-direction:column}
+.preview-panel:fullscreen .preview-viewport{flex:1;min-height:0}
+.preview-panel.preview-fullscreen-fallback{position:fixed;inset:0;z-index:1000;border-radius:0;padding:16px;background:#101116}
+.preview-panel.preview-fullscreen-fallback .preview-viewport{flex:1;min-height:0}
