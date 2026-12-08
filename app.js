@@ -53,3 +53,57 @@ if(BRANDING.appIcon){
 const brandMark=document.querySelector('.brand-mark');
 if(BRANDING.logo){brandMark.textContent='';brandMark.style.background='center/contain no-repeat';brandMark.style.backgroundImage=`url("${BRANDING.logo}")`;}
 if(BRANDING.watermark){$('watermark').textContent='';$('watermark').style.width='120px';$('watermark').style.height='36px';$('watermark').style.background='right bottom/contain no-repeat';$('watermark').style.backgroundImage=`url("${BRANDING.watermark}")`;}
+
+
+/* Resizable workspace panels */
+(function setupResizablePanels(){
+  const workspace=$('appShell').querySelector('.workspace');
+  const media=workspace.querySelector('.media-panel');
+  const center=workspace.querySelector('.center-panel');
+  const inspector=workspace.querySelector('.inspector-panel');
+  const makeHandle=(name,extra='')=>{const el=document.createElement('div');el.className='resize-handle '+name+' '+extra;el.setAttribute('role','separator');el.setAttribute('aria-orientation',name==='vertical'?'horizontal':'vertical');el.tabIndex=0;return el};
+  const mediaHandle=makeHandle('horizontal','media-resizer');
+  const inspectorHandle=makeHandle('horizontal','inspector-resizer');
+  const previewHandle=makeHandle('vertical','preview-resizer');
+  media.after(mediaHandle);
+  center.after(inspectorHandle);
+  center.querySelector('.preview-panel').after(previewHandle);
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  try{
+    const saved=JSON.parse(localStorage.getItem('editool-panel-sizes')||'{}');
+    if(saved.media)workspace.style.setProperty('--media-width',saved.media+'px');
+    if(saved.inspector)workspace.style.setProperty('--inspector-width',saved.inspector+'px');
+    if(saved.preview)center.style.setProperty('--preview-height',saved.preview+'px');
+  }catch(_){}
+  let sizes={media:245,inspector:260,preview:300};
+  function beginDrag(e,type,handle){
+    if(e.button!==0)return;
+    e.preventDefault();handle.classList.add('dragging');
+    const wsRect=workspace.getBoundingClientRect(),centerRect=center.getBoundingClientRect();
+    const start={x:e.clientX,y:e.clientY,media:media.getBoundingClientRect().width,inspector:inspector.getBoundingClientRect().width,preview:center.querySelector('.preview-panel').getBoundingClientRect().height};
+    const move=ev=>{
+      if(type==='media'){sizes.media=clamp(start.media+ev.clientX-start.x,170,440);workspace.style.setProperty('--media-width',sizes.media+'px')}
+      if(type==='inspector'){sizes.inspector=clamp(start.inspector-(ev.clientX-start.x),190,440);workspace.style.setProperty('--inspector-width',sizes.inspector+'px')}
+      if(type==='preview'){sizes.preview=clamp(start.preview+ev.clientY-start.y,160,Math.max(160,centerRect.height-190));center.style.setProperty('--preview-height',sizes.preview+'px')}
+    };
+    const end=()=>{
+      handle.classList.remove('dragging');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);
+      try{localStorage.setItem('editool-panel-sizes',JSON.stringify({media:sizes.media,inspector:sizes.inspector,preview:sizes.preview}))}catch(_){}
+    };
+    window.addEventListener('pointermove',move);window.addEventListener('pointerup',end,{once:true});
+  }
+  mediaHandle.addEventListener('pointerdown',e=>beginDrag(e,'media',mediaHandle));
+  inspectorHandle.addEventListener('pointerdown',e=>beginDrag(e,'inspector',inspectorHandle));
+  previewHandle.addEventListener('pointerdown',e=>beginDrag(e,'preview',previewHandle));
+  for(const [handle,key,min,max,step] of [[mediaHandle,'media',170,440,12],[inspectorHandle,'inspector',190,440,12],[previewHandle,'preview',160,700,12]]){
+    handle.addEventListener('keydown',e=>{
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+      e.preventDefault();const dir=(e.key==='ArrowRight'||e.key==='ArrowDown')?1:-1;
+      sizes[key]=clamp((sizes[key]||({media:245,inspector:260,preview:300}[key]))+dir*step,min,max);
+      if(key==='media')workspace.style.setProperty('--media-width',sizes[key]+'px');
+      if(key==='inspector')workspace.style.setProperty('--inspector-width',sizes[key]+'px');
+      if(key==='preview')center.style.setProperty('--preview-height',sizes[key]+'px');
+      try{localStorage.setItem('editool-panel-sizes',JSON.stringify(sizes))}catch(_){}
+    });
+  }
+})();
