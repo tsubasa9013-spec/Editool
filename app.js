@@ -1,7 +1,7 @@
 const BRANDING = window.BRANDING || { appIcon:'', logo:'', watermark:'' };
 
 const $ = (id) => document.getElementById(id);
-const state = { assets: [], tracks: [{id:1,name:'V1',clips:[]},{id:2,name:'V2',clips:[]},{id:3,name:'A1',clips:[]}], selected:new Set(), lastSelected:null, zoom:80, duration:60, playhead:0, playing:false, undo:[] };
+const state = { assets: [], tracks: [{id:1,name:'V1',clips:[]},{id:2,name:'V2',clips:[]},{id:3,name:'A1',clips:[]}], selected:new Set(), lastSelected:null, zoom:80, duration:60, playhead:0, playing:false, undo:[], redo:[] };
 const video=$('videoPreview'), image=$('imagePreview');
 function resetProject(){
   for(const asset of state.assets)URL.revokeObjectURL(asset.url);
