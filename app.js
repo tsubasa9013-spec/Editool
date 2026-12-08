@@ -3,7 +3,19 @@ const BRANDING = window.BRANDING || { appIcon:'', logo:'', watermark:'' };
 const $ = (id) => document.getElementById(id);
 const state = { assets: [], tracks: [{id:1,name:'V1',clips:[]},{id:2,name:'V2',clips:[]},{id:3,name:'A1',clips:[]}], selected:new Set(), lastSelected:null, zoom:80, duration:60, playhead:0, playing:false, undo:[] };
 const video=$('videoPreview'), image=$('imagePreview');
-function enterEditor(files){$('homeScreen').hidden=true;$('appShell').hidden=false;if(files&&files.length)importFiles(files)}
+function resetProject(){
+  for(const asset of state.assets)URL.revokeObjectURL(asset.url);
+  state.assets=[];state.tracks=[{id:1,name:'V1',clips:[]},{id:2,name:'V2',clips:[]},{id:3,name:'A1',clips:[]}];
+  state.selected.clear();state.lastSelected=null;state.zoom=80;state.duration=60;state.playhead=0;state.undo=[];
+  $('assetList').innerHTML='<div class="empty-state">読み込んだ素材が<br>ここに表示されます</div>';
+  video.pause();video.removeAttribute('src');video.load();video.hidden=true;
+  image.removeAttribute('src');image.hidden=true;
+  $('previewStage').querySelector('.preview-placeholder').hidden=false;
+  $('previewStage').querySelector('.preview-placeholder span').textContent='素材をタイムラインに追加すると、ここで確認できます';
+  $('zoomSlider').value=80;$('timecode').textContent='00:00:00.00';$('playBtn').textContent='▶';
+  renderTimeline();renderInspector();
+}
+function enterEditor(files){resetProject();$('homeScreen').hidden=true;$('appShell').hidden=false;if(files&&files.length)importFiles(files)}
 $('newProjectBtn').onclick=()=>enterEditor();
 $('homeImportBtn').onclick=()=>$('homeFileInput').click();
 $('homeFileInput').onchange=e=>enterEditor(e.target.files);
