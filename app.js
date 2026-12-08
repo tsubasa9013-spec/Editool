@@ -27,3 +27,9 @@ $('saveBtn').onclick=()=>{const data={version:1,tracks:state.tracks.map(t=>({...
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();state.selected=new Set(state.tracks.flatMap(t=>t.clips.map(c=>c.id)));renderTimeline();renderInspector()}if(e.key==='Delete'||e.key==='Backspace'){if(!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))deleteSelected()}if(e.key==='Escape'){state.selected.clear();renderTimeline();renderInspector()}});
 $('assetList').addEventListener('dblclick',e=>{const item=e.target.closest('.asset-item');if(item){const i=[...$('assetList').children].indexOf(item);if(state.assets[i])previewAsset(state.assets[i])}});
 renderTimeline();
+
+const iconLink=document.querySelector('link[rel="icon"]');
+if(BRANDING.appIcon) iconLink.href=BRANDING.appIcon;
+const brandMark=document.querySelector('.brand-mark');
+if(BRANDING.logo){brandMark.textContent='';brandMark.style.background='center/contain no-repeat';brandMark.style.backgroundImage=`url("${BRANDING.logo}")`;}
+if(BRANDING.watermark){$('watermark').textContent='';$('watermark').style.width='120px';$('watermark').style.height='36px';$('watermark').style.background='right bottom/contain no-repeat';$('watermark').style.backgroundImage=`url("${BRANDING.watermark}")`;}
