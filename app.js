@@ -47,7 +47,7 @@ renderTimeline();
 
 const iconLink=document.querySelector('link[rel="icon"]');
 if(BRANDING.appIcon){
-  const iconData=BRANDING.appIcon.trim();
+  const iconData=BRANDING.appIcon.replace(/\s/g,'').trim();
   iconLink.href=iconData.startsWith('data:')?iconData:`data:image/png;base64,${iconData}`;
 }
 const brandMark=document.querySelector('.brand-mark');
