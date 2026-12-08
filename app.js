@@ -1,8 +1,13 @@
-import { BRANDING } from './assets/branding.js';
+const BRANDING = window.BRANDING || { appIcon:'', logo:'', watermark:'' };
 
 const $ = (id) => document.getElementById(id);
 const state = { assets: [], tracks: [{id:1,name:'V1',clips:[]},{id:2,name:'V2',clips:[]},{id:3,name:'A1',clips:[]}], selected:new Set(), lastSelected:null, zoom:80, duration:60, playhead:0, playing:false, undo:[] };
 const video=$('videoPreview'), image=$('imagePreview');
+function enterEditor(files){$('homeScreen').hidden=true;$('appShell').hidden=false;if(files&&files.length)importFiles(files)}
+$('newProjectBtn').onclick=()=>enterEditor();
+$('homeImportBtn').onclick=()=>$('homeFileInput').click();
+$('homeFileInput').onchange=e=>enterEditor(e.target.files);
+$('homeBtn').onclick=()=>{$('appShell').hidden=true;$('homeScreen').hidden=false;};
 const fmt=(s)=>{const m=Math.floor(s/60),sec=Math.floor(s%60),cs=Math.floor((s%1)*100);return [m,sec,cs].map((n)=>String(n).padStart(2,'0')).join(':')};
 const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function snapshot(){state.undo.push(JSON.stringify(state.tracks));if(state.undo.length>40)state.undo.shift()}
