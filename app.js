@@ -29,7 +29,10 @@ $('assetList').addEventListener('dblclick',e=>{const item=e.target.closest('.ass
 renderTimeline();
 
 const iconLink=document.querySelector('link[rel="icon"]');
-if(BRANDING.appIcon) iconLink.href=BRANDING.appIcon;
+if(BRANDING.appIcon){
+  const iconData=BRANDING.appIcon.trim();
+  iconLink.href=iconData.startsWith('data:')?iconData:`data:image/png;base64,${iconData}`;
+}
 const brandMark=document.querySelector('.brand-mark');
 if(BRANDING.logo){brandMark.textContent='';brandMark.style.background='center/contain no-repeat';brandMark.style.backgroundImage=`url("${BRANDING.logo}")`;}
 if(BRANDING.watermark){$('watermark').textContent='';$('watermark').style.width='120px';$('watermark').style.height='36px';$('watermark').style.background='right bottom/contain no-repeat';$('watermark').style.backgroundImage=`url("${BRANDING.watermark}")`;}
