@@ -172,7 +172,7 @@ async function refreshHomeLibrary(){try{const results=await Promise.all([library
 $('saveBtn').onclick=()=>saveLibraryRecord(false);
 $('saveTemplateBtn').onclick=()=>saveLibraryRecord(true);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();state.selected=new Set(state.tracks.flatMap(t=>t.clips.map(c=>c.id)));renderTimeline();renderInspector()}if(e.key==='Delete'||e.key==='Backspace'){if(!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))deleteSelected()}if(e.key==='Escape'){state.selected.clear();renderTimeline();renderInspector()}});
-$('assetList').addEventListener('dblclick',e=>{const item=e.target.closest('.asset-item');if(item){const i=[...$('assetList').children].indexOf(item);if(state.assets[i])previewAsset(state.assets[i])}});
+$('assetList').addEventListener('dblclick',e=>{const item=e.target.closest('.asset-item');if(item){const i=[...$('assetList').children].indexOf(item);const asset=state.assets[i];const clip=asset&&state.tracks.flatMap(t=>t.clips).find(c=>c.assetId===asset.id);if(clip)seekComposite(clip.start)}});
 renderTimeline();updateHistoryButtons();refreshHomeLibrary();
 
 const iconLink=document.querySelector('link[rel="icon"]');
