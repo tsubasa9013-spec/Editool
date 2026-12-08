@@ -34,6 +34,7 @@
         <div class="art-tag">EDIT WITHOUT LIMITS</div>
       </div>
     </section>
+    <section class="home-library"><div class="library-column"><div class="library-heading"><div><span class="eyebrow">RECENT WORK</span><h2>保存済みプロジェクト</h2></div></div><div id="savedProjects" class="saved-list"><p class="library-empty">保存済みプロジェクトはありません</p></div></div><div class="library-column"><div class="library-heading"><div><span class="eyebrow">MY TEMPLATES</span><h2>保存済みテンプレート</h2></div></div><div id="savedTemplates" class="saved-list"><p class="library-empty">テンプレートはありません</p></div></div></section>
     <section class="home-bottom">
       <div><span class="eyebrow">GET STARTED</span><h2>何から始めますか？</h2></div>
       <div class="home-feature-grid">
@@ -44,10 +45,11 @@
     </section>
     <footer class="home-footer"><span>EDITOOL · PREVIEW BUILD</span><span>YOUR PROJECTS STAY ON THIS DEVICE</span></footer>
   </main>
+  <section class="setup-overlay" id="projectSetup" hidden><div class="setup-dialog"><div class="setup-top"><div><span class="eyebrow">NEW PROJECT</span><h2>プロジェクトを作成</h2></div><button class="icon-btn" id="closeSetupBtn">×</button></div><p class="setup-description">動画の用途に合わせてキャンバスの縦横比を選択してください。</p><div class="ratio-options"><button class="ratio-option active" data-ratio="16:9"><b>16:9</b><span>YouTube通常動画</span></button><button class="ratio-option" data-ratio="9:16"><b>9:16</b><span>YouTube Shorts・TikTok</span></button><button class="ratio-option" data-ratio="1:1"><b>1:1</b><span>Instagram投稿</span></button><button class="ratio-option" data-ratio="4:3"><b>4:3</b><span>旧式映像・一般的な画面</span></button><button class="ratio-option" data-ratio="custom"><b>カスタム</b><span>幅・高さを自由入力</span></button></div><div class="custom-ratio" id="customRatio" hidden><label>幅 <input id="customWidth" type="number" min="1" max="7680" value="1920"></label><span>×</span><label>高さ <input id="customHeight" type="number" min="1" max="7680" value="1080"></label></div><div class="setup-actions"><button class="subtle-btn" id="cancelSetupBtn">キャンセル</button><button class="home-primary" id="createProjectBtn">プロジェクトを作成</button></div></div></section>
   <div class="app-shell" id="appShell" hidden>
     <header class="topbar">
       <div class="brand"><div class="brand-mark">E</div><span>Editool</span><span class="version">PREVIEW</span></div>
-      <nav class="top-actions"><button class="subtle-btn" id="homeBtn" title="ホームへ戻る">⌂ ホーム</button><button id="undoBtn" class="icon-btn" title="元に戻す">↶</button><button id="redoBtn" class="icon-btn" title="やり直す">↷</button><span class="top-divider"></span><button class="subtle-btn" id="saveBtn">保存</button><button class="export-btn" id="exportBtn">書き出し</button></nav>
+      <nav class="top-actions"><button class="subtle-btn" id="homeBtn" title="ホームへ戻る">⌂ ホーム</button><button id="undoBtn" class="icon-btn" title="元に戻す">↶</button><button id="redoBtn" class="icon-btn" title="やり直す">↷</button><span class="top-divider"></span><button class="subtle-btn" id="saveBtn">保存</button><button class="subtle-btn" id="saveTemplateBtn">テンプレート保存</button><button class="export-btn" id="exportBtn">書き出し</button></nav>
     </header>
     <main class="workspace">
       <aside class="media-panel panel">
