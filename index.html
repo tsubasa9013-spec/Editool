@@ -60,9 +60,9 @@
         <input id="fileInput" type="file" accept="video/*,audio/*,image/*" multiple hidden>
       </aside>
       <section class="center-panel">
-        <section class="preview-panel panel">
-          <div class="panel-heading preview-heading"><div><span class="eyebrow">CANVAS</span><h2>プレビュー</h2></div><div class="preview-tools"><span id="previewResolution">1920 × 1080</span><button class="icon-btn" id="fitBtn" title="表示を合わせる">⛶</button></div></div>
-          <div class="preview-stage" id="previewStage"><div class="preview-placeholder"><div class="play-symbol">▶</div><strong>Editool</strong><span>素材をタイムラインに追加すると、ここで確認できます</span></div><canvas id="previewCanvas" width="1920" height="1080" aria-label="タイムライン全体のプレビュー"></canvas><video id="videoPreview" playsinline muted hidden></video><img id="imagePreview" hidden alt="プレビュー"><div class="watermark" id="watermark">Editool</div></div>
+        <section class="preview-panel panel" id="previewPanel">
+          <div class="panel-heading preview-heading"><div><span class="eyebrow">CANVAS</span><h2>プレビュー</h2></div><div class="preview-tools"><span id="previewResolution">1920 × 1080</span><button class="icon-btn" id="fitBtn" title="プレビューを全画面表示">⛶</button></div></div>
+          <div class="preview-viewport" id="previewViewport"><div class="preview-stage" id="previewStage"><div class="preview-placeholder"><div class="play-symbol">▶</div><strong>Editool</strong><span>素材をタイムラインに追加すると、ここで確認できます</span></div><canvas id="previewCanvas" width="1920" height="1080" aria-label="タイムライン全体のプレビュー"></canvas><video id="videoPreview" playsinline muted hidden></video><img id="imagePreview" hidden alt="プレビュー"><div class="watermark" id="watermark">Editool</div></div></div>
           <div class="transport"><button class="icon-btn" id="toStartBtn">|◀</button><button class="play-btn" id="playBtn">▶</button><button class="icon-btn" id="toEndBtn">▶|</button><span class="timecode" id="timecode">00:00:00.00</span><span class="transport-spacer"></span><span class="eyebrow">PREVIEW</span><select id="previewQuality"><option>低</option><option selected>中</option><option>高</option></select></div>
         </section>
         <section class="timeline-panel panel">
