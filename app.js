@@ -21,6 +21,7 @@ function prepareAssetMedia(asset){
             clip.duration=el.duration;clip.durationAuto=false;changed=true;
           }
           if(changed)renderTimeline();
+          if([...state.selected].some(id=>state.tracks.some(t=>t.clips.some(c=>c.id===id&&c.assetId===asset.id))))renderInspector();
           drawComposite(state.playhead);
         }
       });
@@ -48,13 +49,13 @@ function drawComposite(time){
       if(asset.type==='video'){
         activeVisual++;
         const el=prepareAssetMedia(asset);
-        if(el.readyState>=2&&el.videoWidth&&el.videoHeight){drawMediaContain(el,el.videoWidth,el.videoHeight,w,h,clip);visible++}
+        if(el.readyState>=2&&el.videoWidth&&el.videoHeight){if(drawMediaContain(el,el.videoWidth,el.videoHeight,w,h,clip))visible++}
         else if(asset.mediaError||el.error)failedVideo=true;
         else loadingVideo=true;
       }else if(asset.type==='image'){
         activeVisual++;
         const el=prepareAssetMedia(asset);
-        if(el.complete&&el.naturalWidth){drawMediaContain(el,el.naturalWidth,el.naturalHeight,w,h,clip);visible++}
+        if(el.complete&&el.naturalWidth){if(drawMediaContain(el,el.naturalWidth,el.naturalHeight,w,h,clip))visible++}
       }
     }
   }
@@ -73,7 +74,7 @@ function drawMediaContain(el,mw,mh,w,h,clip){
   const scale=Math.min(w/mw,h/mh),dw=mw*scale,dh=mh*scale;
   const x=Number.isFinite(clip?.x)?clip.x:(w-dw)/2;
   const y=Number.isFinite(clip?.y)?clip.y:(h-dh)/2;
-  ctx.drawImage(el,x,y,dw,dh);
+  try{ctx.drawImage(el,x,y,dw,dh);return true}catch(_){return false}
 }
 function updateCompositePlayback(){
   if(!state.playing)return;
@@ -254,7 +255,7 @@ async function loadLibraryRecord(store,id){try{const record=await libraryGet(sto
 async function refreshHomeLibrary(){try{const results=await Promise.all([libraryGetAll('projects'),libraryGetAll('templates')]);function render(host,items,store){host.innerHTML='';if(!items.length){host.textContent=store==='projects'?'保存済みプロジェクトはありません':'テンプレートはありません';host.className='saved-list library-empty';return}host.className='saved-list';items.sort((a,b)=>b.updatedAt-a.updatedAt).forEach(item=>{const card=document.createElement('div');card.className='saved-card';const info=document.createElement('div');info.className='saved-info';const title=document.createElement('strong');title.textContent=item.name;const meta=document.createElement('span');meta.textContent=new Date(item.updatedAt).toLocaleString('ja-JP')+' · '+item.aspect.width+':'+item.aspect.height;info.append(title,meta);const button=document.createElement('button');button.className='tool-btn';button.textContent=store==='projects'?'開く':'テンプレートを使う';button.onclick=()=>loadLibraryRecord(store,item.id);card.append(info,button);host.append(card)})}render($('savedProjects'),results[0],'projects');render($('savedTemplates'),results[1],'templates')}catch(err){console.warn(err);$('savedProjects').textContent='保存機能を利用できません';$('savedTemplates').textContent='保存機能を利用できません'}}
 $('saveBtn').onclick=()=>saveLibraryRecord(false);
 $('saveTemplateBtn').onclick=()=>saveLibraryRecord(true);
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();state.selected=new Set(state.tracks.flatMap(t=>t.clips.map(c=>c.id)));renderTimeline();renderInspector()}if(e.key==='Delete'||e.key==='Backspace'){if(!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))deleteSelected()}if(e.key==='Escape'){state.selected.clear();renderTimeline();renderInspector()}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();state.selected=new Set(state.tracks.flatMap(t=>t.clips.map(c=>c.id)));renderTimeline();renderInspector()}if(e.key==='Delete'||e.key==='Backspace'){if(!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))deleteSelected()}if(e.key==='Escape'){const preview=$('previewPanel');if(preview.classList.contains('preview-fullscreen-fallback'))preview.classList.remove('preview-fullscreen-fallback');state.selected.clear();renderTimeline();renderInspector()}});
 $('assetList').addEventListener('dblclick',e=>{const item=e.target.closest('.asset-item');if(item){const i=[...$('assetList').children].indexOf(item);const asset=state.assets[i];const clip=asset&&state.tracks.flatMap(t=>t.clips).find(c=>c.assetId===asset.id);if(clip)seekComposite(clip.start)}});
 renderTimeline();updateHistoryButtons();refreshHomeLibrary();
 
