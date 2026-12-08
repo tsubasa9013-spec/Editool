@@ -82,3 +82,6 @@
 .setup-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
 @media(max-width:850px){.home-library{grid-template-columns:1fr}}
 @media(max-width:520px){.ratio-options{grid-template-columns:1fr}.setup-dialog{padding:17px}}
+
+#previewCanvas{display:block;width:100%;height:100%;object-fit:contain;background:#08090d}
+#videoPreview,#imagePreview{display:none!important}
