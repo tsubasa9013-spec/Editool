@@ -9,10 +9,45 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-shell">
+  <main class="home-screen" id="homeScreen">
+    <div class="home-top">
+      <div class="home-brand"><div class="home-brand-mark">E</div><span>Editool</span><span class="version">PREVIEW</span></div>
+      <span class="home-local">LOCAL VIDEO EDITOR</span>
+    </div>
+    <section class="home-hero">
+      <div class="home-copy">
+        <span class="eyebrow">YOUR CREATIVE WORKSPACE</span>
+        <h1>動画編集を、<br><em>もっと自由に。</em></h1>
+        <p>素材を並べて、音を重ねて、思い描いた映像へ。<br>Editoolで編集を始めましょう。</p>
+        <div class="home-actions">
+          <button class="home-primary" id="newProjectBtn"><span>＋</span> 新しいプロジェクト</button>
+          <button class="home-secondary" id="homeImportBtn">素材を選んで開始 <span>↗</span></button>
+        </div>
+        <input id="homeFileInput" type="file" accept="video/*,audio/*,image/*" multiple hidden>
+      </div>
+      <div class="home-art" aria-hidden="true">
+        <div class="art-glow"></div><div class="art-window">
+          <div class="art-bar"><i></i><i></i><i></i><span>EDITOOL / WORKSPACE</span></div>
+          <div class="art-preview"><div class="art-play">▶</div><div class="art-caption">YOUR STORY<br><b>STARTS HERE.</b></div></div>
+          <div class="art-timeline"><div class="art-track"><i></i><i></i><i></i></div><div class="art-track second"><i></i><i></i></div><div class="art-track third"><i></i></div></div>
+        </div>
+        <div class="art-tag">EDIT WITHOUT LIMITS</div>
+      </div>
+    </section>
+    <section class="home-bottom">
+      <div><span class="eyebrow">GET STARTED</span><h2>何から始めますか？</h2></div>
+      <div class="home-feature-grid">
+        <article class="home-feature"><span class="feature-icon">▣</span><div><strong>動画・画像を編集</strong><p>素材を読み込んでタイムラインへ</p></div><span class="feature-arrow">↗</span></article>
+        <article class="home-feature"><span class="feature-icon">♫</span><div><strong>音声・BGMを追加</strong><p>映像に音を重ねて組み立てる</p></div><span class="feature-arrow">↗</span></article>
+        <article class="home-feature"><span class="feature-icon">✦</span><div><strong>自由な編集環境</strong><p>シンプルさと細かな調整を両立</p></div><span class="feature-arrow">✦</span></article>
+      </div>
+    </section>
+    <footer class="home-footer"><span>EDITOOL · PREVIEW BUILD</span><span>YOUR PROJECTS STAY ON THIS DEVICE</span></footer>
+  </main>
+  <div class="app-shell" id="appShell" hidden>
     <header class="topbar">
       <div class="brand"><div class="brand-mark">E</div><span>Editool</span><span class="version">PREVIEW</span></div>
-      <nav class="top-actions"><button id="undoBtn" class="icon-btn" title="元に戻す">↶</button><button id="redoBtn" class="icon-btn" title="やり直す">↷</button><span class="top-divider"></span><button class="subtle-btn" id="saveBtn">保存</button><button class="export-btn" id="exportBtn">書き出し</button></nav>
+      <nav class="top-actions"><button class="subtle-btn" id="homeBtn" title="ホームへ戻る">⌂ ホーム</button><button id="undoBtn" class="icon-btn" title="元に戻す">↶</button><button id="redoBtn" class="icon-btn" title="やり直す">↷</button><span class="top-divider"></span><button class="subtle-btn" id="saveBtn">保存</button><button class="export-btn" id="exportBtn">書き出し</button></nav>
     </header>
     <main class="workspace">
       <aside class="media-panel panel">
@@ -41,6 +76,7 @@
     </main>
     <footer class="statusbar"><span><i class="status-dot"></i> 準備完了</span><span>EDITOOL · LOCAL PROJECT</span></footer>
   </div>
-  <script type="module" src="app.js"></script>
+  <script src="assets/branding.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
