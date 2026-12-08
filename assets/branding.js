@@ -2,7 +2,7 @@
 // Paste Base64 data into the matching constants when the artwork is ready.
 // Use a complete data URL, e.g. "data:image/png;base64,...."
 window.BRANDING = {
-  appIcon: "iVBORw0KGgoAAAANSUhEUgAACAAAAAgACAYAAACyp9MwAAAAAXNSR0IArs4c6QAAAIRlWElmTU0A
+  appIcon: `iVBORw0KGgoAAAANSUhEUgAACAAAAAgACAYAAACyp9MwAAAAAXNSR0IArs4c6QAAAIRlWElmTU0A
 KgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdp
 AAQAAAABAAAAWgAAAAAAAADYAAAAAQAAANgAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAACACg
 AwAEAAAAAQAACAAAAAAA9d82iwAAAAlwSFlzAAAhOAAAITgBRZYxYAAAABxpRE9UAAAAAgAAAAAA
@@ -23270,7 +23270,7 @@ uzQ1vYh4ho9K8MT9KHrGrb+jphcRz/FHJXjifhQ9+/27NDW9iHiGj0rwxP0oesatv6OmFxHP8Ucl
 eOJ+FD37/bs0Nb2IeIaPSvDE/Sh6xq2/o6YXEc/xRyV44n4UPfv9uzQ1vYh4ho9K8MT9KHrGrb+j
 phcRz/FHJXjifhQ9+/27NDW9iHiGj0rwxP0oesatv6OmFxHP8UcleOJ+FD37/bs0Nb2IeIaPSvDE
 /Sh6xq2/o6YXEc/xRyV44n4UPfv9uzQ1vYh4ho9K8MT9KHrGrb+jphcRz/FHJXjifhQ9+/27NDW9
-iHiGj0rwxP0oesatv6OmFxHP8UcleOJ+FD37/bs0Nb1I8P8C23L+CDzku9gAAAAASUVORK5CYII=",       // assets/icon.png equivalent
+iHiGj0rwxP0oesatv6OmFxHP8UcleOJ+FD37/bs0Nb1I8P8C23L+CDzku9gAAAAASUVORK5CYII=`,       // assets/icon.png equivalent
   logo: "",          // app header / splash logo
   watermark: ""      // transparent watermark overlay
 };
