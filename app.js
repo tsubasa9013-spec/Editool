@@ -2,14 +2,93 @@ const BRANDING = window.BRANDING || { appIcon:'', logo:'', watermark:'' };
 
 const $ = (id) => document.getElementById(id);
 const state = { assets: [], tracks: [{id:1,name:'V1',clips:[]},{id:2,name:'V2',clips:[]},{id:3,name:'A1',clips:[]}], selected:new Set(), lastSelected:null, zoom:80, duration:60, playhead:0, playing:false, undo:[], redo:[], aspect:{width:1920,height:1080}, projectId:null, projectName:'無題のプロジェクト' };
-const video=$('videoPreview'), image=$('imagePreview');
+const video=$('videoPreview'), image=$('imagePreview'), canvas=$('previewCanvas'), ctx=$('previewCanvas').getContext('2d');
+const mediaElements=new Map();
+let compositeFrame=0, playbackStartedAt=0, playbackOffset=0;
+function prepareAssetMedia(asset){
+  if(mediaElements.has(asset.id))return mediaElements.get(asset.id);
+  let el;
+  if(asset.type==='video'||asset.type==='audio'){
+    el=document.createElement(asset.type);
+    el.src=asset.url;el.preload='auto';el.playsInline=true;
+    if(asset.type==='video'){el.muted=true;el.addEventListener('loadedmetadata',()=>{if(Number.isFinite(el.duration)&&el.duration>0){asset.duration=el.duration;const clip=state.tracks.flatMap(t=>t.clips).find(c=>c.assetId===asset.id);if(clip){clip.duration=el.duration;renderTimeline()}}});}
+  }else{el=new Image();el.src=asset.url}
+  mediaElements.set(asset.id,el);return el;
+}
+function timelineEnd(){return Math.max(0,...state.tracks.flatMap(t=>t.clips.map(c=>c.start+c.duration)))}
+function drawComposite(time){
+  const w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#08090d';ctx.fillRect(0,0,w,h);
+  let visible=0;
+  for(const track of state.tracks){
+    for(const clip of track.clips){
+      if(time<clip.start||time>=clip.start+clip.duration)continue;
+      const asset=state.assets.find(a=>a.id===clip.assetId);if(!asset)continue;
+      if(asset.type==='video'){
+        const el=prepareAssetMedia(asset);
+        if(el.readyState>=2&&el.videoWidth&&el.videoHeight){drawMediaContain(el,el.videoWidth,el.videoHeight,w,h);visible++}
+      }else if(asset.type==='image'){
+        const el=prepareAssetMedia(asset);
+        if(el.complete&&el.naturalWidth){drawMediaContain(el,el.naturalWidth,el.naturalHeight,w,h);visible++}
+      }
+    }
+  }
+  const placeholder=$('previewStage').querySelector('.preview-placeholder');
+  placeholder.hidden=visible>0||state.assets.length===0?visible>0:false;
+  if(!visible&&state.assets.length>0){placeholder.hidden=false;placeholder.querySelector('span').textContent='この時間に表示する映像・画像クリップはありません'}
+}
+function drawMediaContain(el,mw,mh,w,h){
+  const scale=Math.min(w/mw,h/mh),dw=mw*scale,dh=mh*scale;
+  ctx.drawImage(el,(w-dw)/2,(h-dh)/2,dw,dh);
+}
+function updateCompositePlayback(){
+  if(!state.playing)return;
+  state.playhead=Math.min(playbackOffset+(performance.now()-playbackStartedAt)/1000,timelineEnd());
+  $('timecode').textContent=fmt(state.playhead);
+  const head=document.querySelector('#timelineInner > .playhead');
+  if(head)head.style.transform=`translate3d(${state.playhead*state.zoom}px,0,0)`;
+  const activeIds=new Set();
+  for(const track of state.tracks)for(const clip of track.clips){
+    const asset=state.assets.find(a=>a.id===clip.assetId);if(!asset||!['video','audio'].includes(asset.type))continue;
+    const el=prepareAssetMedia(asset),inside=state.playhead>=clip.start&&state.playhead<clip.start+clip.duration;
+    if(inside){
+      activeIds.add(asset.id);
+      const target=state.playhead-clip.start;
+      if(Math.abs((el.currentTime||0)-target)>.22){try{el.currentTime=target}catch(_){}}
+      if(el.paused)el.play().catch(()=>{});
+    }else if(!el.paused)el.pause();
+  }
+  drawComposite(state.playhead);
+  if(state.playhead>=timelineEnd()){pauseComposite();state.playhead=timelineEnd();drawComposite(state.playhead);return}
+  compositeFrame=requestAnimationFrame(updateCompositePlayback);
+}
+function playComposite(){
+  if(state.playhead>=timelineEnd())state.playhead=0;
+  state.playing=true;playbackOffset=state.playhead;playbackStartedAt=performance.now();
+  $('playBtn').textContent='Ⅱ';updateCompositePlayback();
+}
+function pauseComposite(){
+  state.playing=false;if(compositeFrame){cancelAnimationFrame(compositeFrame);compositeFrame=0}
+  for(const el of mediaElements.values())if(el instanceof HTMLMediaElement)el.pause();
+  $('playBtn').textContent='▶';$('timecode').textContent=fmt(state.playhead);
+}
+function seekComposite(time){
+  state.playhead=Math.max(0,Math.min(Number(time)||0,timelineEnd()));
+  if(state.playing){pauseComposite();playComposite()}
+  else{
+    for(const track of state.tracks)for(const clip of track.clips){const asset=state.assets.find(a=>a.id===clip.assetId);if(asset?.type==='video'){const el=prepareAssetMedia(asset);if(state.playhead>=clip.start&&state.playhead<clip.start+clip.duration){try{el.currentTime=state.playhead-clip.start}catch(_){}}}}
+    drawComposite(state.playhead);
+  }
+  $('timecode').textContent=fmt(state.playhead);
+  const head=document.querySelector('#timelineInner > .playhead');if(head)head.style.transform=`translate3d(${state.playhead*state.zoom}px,0,0)`;
+}
 function resetProject(){
   for(const asset of state.assets)URL.revokeObjectURL(asset.url);
   state.assets=[];state.tracks=[{id:1,name:'V1',clips:[]},{id:2,name:'V2',clips:[]},{id:3,name:'A1',clips:[]}];
   state.selected.clear();state.lastSelected=null;state.zoom=80;state.duration=60;state.playhead=0;state.undo=[];state.redo=[];
   $('assetList').innerHTML='<div class="empty-state">読み込んだ素材が<br>ここに表示されます</div>';
-  video.pause();video.removeAttribute('src');video.load();video.hidden=true;
-  image.removeAttribute('src');image.hidden=true;
+  pauseComposite();for(const el of mediaElements.values())if(el instanceof HTMLMediaElement){el.pause();el.removeAttribute('src');el.load()}mediaElements.clear();video.pause();video.removeAttribute('src');video.load();video.hidden=true;
+  image.removeAttribute('src');image.hidden=true;ctx.clearRect(0,0,canvas.width,canvas.height);
   $('previewStage').querySelector('.preview-placeholder').hidden=false;
   $('previewStage').querySelector('.preview-placeholder span').textContent='素材をタイムラインに追加すると、ここで確認できます';
   $('zoomSlider').value=80;$('timecode').textContent='00:00:00.00';$('playBtn').textContent='▶';
@@ -40,11 +119,11 @@ function restoreHistory(from,to){
 $('undoBtn').onclick=()=>restoreHistory(state.undo,state.redo);
 $('redoBtn').onclick=()=>restoreHistory(state.redo,state.undo);
 function activeTrack(asset){return asset.type==='audio'?state.tracks.find(t=>t.name.startsWith('A')):state.tracks.find(t=>t.name==='V1')}
-function importFiles(files){for(const file of files){if(!file.type.startsWith('video/')&&!file.type.startsWith('audio/')&&!file.type.startsWith('image/'))continue;const asset={id:crypto.randomUUID(),file,url:URL.createObjectURL(file),name:file.name,type:file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'image',duration:file.type.startsWith('audio/')||file.type.startsWith('video/')?8:5};state.assets.push(asset);addAssetCard(asset);addClip(asset)}}
-function addAssetCard(a){const el=document.createElement('div');el.className='asset-item';el.innerHTML=`<div class="asset-thumb">${a.type==='image'?'<span>▧</span>':a.type==='audio'?'♫':'▶'}</div><div class="asset-meta"><strong>${esc(a.name)}</strong><span>${a.type.toUpperCase()} · ${a.duration.toFixed(1)}秒</span></div>`;el.addEventListener('dblclick',()=>previewAsset(a));$('assetList').querySelector('.empty-state')?.remove();$('assetList').append(el)}
+function importFiles(files){for(const file of files){if(!file.type.startsWith('video/')&&!file.type.startsWith('audio/')&&!file.type.startsWith('image/'))continue;const asset={id:crypto.randomUUID(),file,url:URL.createObjectURL(file),name:file.name,type:file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'image',duration:file.type.startsWith('audio/')||file.type.startsWith('video/')?8:5};state.assets.push(asset);prepareAssetMedia(asset);addAssetCard(asset);addClip(asset)}}
+function addAssetCard(a){const el=document.createElement('div');el.className='asset-item';el.innerHTML=`<div class="asset-thumb">${a.type==='image'?'<span>▧</span>':a.type==='audio'?'♫':'▶'}</div><div class="asset-meta"><strong>${esc(a.name)}</strong><span>${a.type.toUpperCase()} · ${a.duration.toFixed(1)}秒</span></div>`;el.addEventListener('dblclick',()=>seekComposite(c.start));$('assetList').querySelector('.empty-state')?.remove();$('assetList').append(el)}
 function addClip(a){snapshot();const track=activeTrack(a);const clip={id:crypto.randomUUID(),assetId:a.id,start:state.playhead,duration:a.duration};track.clips.push(clip);renderTimeline();selectClip(clip.id)}
 function renderTimeline(){document.querySelectorAll('#timelineInner > .playhead').forEach(el=>el.remove());const host=$('tracks');host.innerHTML='';const width=Math.max(700,state.duration*state.zoom);$('timelineInner').style.width=(width+95)+'px';$('ruler').style.width=width+'px';$('ruler').style.setProperty('--tick',state.zoom+'px');$('ruler').innerHTML=Array.from({length:Math.ceil(state.duration/5)+1},(_,i)=>`<span style="left:${i*5*state.zoom+4}px">${fmt(i*5)}</span>`).join('');for(const t of state.tracks){const row=document.createElement('div');row.className='track-row';row.innerHTML=`<div class="track-label">${t.name}</div><div class="track-content" data-track="${t.id}" style="background-size:${state.zoom}px 100%"></div>`;const content=row.querySelector('.track-content');for(const c of t.clips){const a=state.assets.find(x=>x.id===c.assetId);if(!a)continue;const el=document.createElement('div');el.className='clip '+a.type+(state.selected.has(c.id)?' selected':'');el.dataset.clip=c.id;el.style.left=(c.start*state.zoom)+'px';el.style.width=Math.max(28,c.duration*state.zoom)+'px';el.textContent=a.name;el.addEventListener('click',(e)=>{e.stopPropagation();if(e.ctrlKey||e.metaKey){state.selected.has(c.id)?state.selected.delete(c.id):state.selected.add(c.id);state.lastSelected=c.id;renderTimeline();renderInspector()}else if(e.shiftKey&&state.lastSelected){selectRange(c.id)}else selectClip(c.id)});el.addEventListener('dblclick',()=>previewAsset(a));el.addEventListener('pointerdown',startClipDrag);content.append(el)}host.append(row)}const head=document.createElement('div');head.className='playhead';head.style.left='95px';head.style.transform=`translate3d(${state.playhead*state.zoom}px,0,0)`;$('timelineInner').append(head);$('selectionInfo').textContent=state.selected.size?state.selected.size+'個の素材を選択中':'素材を選択してください';}
-function selectClip(id){state.selected=new Set([id]);state.lastSelected=id;const clip=state.tracks.flatMap(t=>t.clips).find(c=>c.id===id);const asset=clip&&state.assets.find(a=>a.id===clip.assetId);if(asset)previewAsset(asset,false);renderTimeline();renderInspector()}
+function selectClip(id){state.selected=new Set([id]);state.lastSelected=id;renderTimeline();renderInspector()}
 function selectRange(id){const all=state.tracks.flatMap(t=>t.clips);const a=all.findIndex(c=>c.id===state.lastSelected),b=all.findIndex(c=>c.id===id);if(a<0||b<0){selectClip(id);return}state.selected=new Set(all.slice(Math.min(a,b),Math.max(a,b)+1).map(c=>c.id));renderTimeline();renderInspector()}
 function startClipDrag(e){if(e.button!==0)return;const id=e.currentTarget.dataset.clip;if(!state.selected.has(id)&&!e.ctrlKey&&!e.metaKey)selectClip(id);snapshot();const startX=e.clientX,selected=[...state.selected],original=new Map();for(const t of state.tracks)for(const c of t.clips)if(state.selected.has(c.id))original.set(c.id,c.start);const move=(ev)=>{const delta=(ev.clientX-startX)/state.zoom;for(const t of state.tracks)for(const c of t.clips)if(original.has(c.id))c.start=Math.max(0,original.get(c.id)+delta);renderTimeline()};const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up)};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true})}
 function renderInspector(){const box=$('inspectorContent');const clips=state.tracks.flatMap(t=>t.clips).filter(c=>state.selected.has(c.id));if(!clips.length){box.innerHTML='<div class="empty-state">タイムライン上の素材を<br>選択すると設定できます</div>';return}if(clips.length>1){box.innerHTML=`<div class="selection-count">${clips.length}個の素材を複数選択中</div><p class="field"><label>まとめて時間移動（秒）</label><input id="batchShift" type="number" step="0.1" value="0"></p><button class="export-btn" id="applyShift">まとめて移動</button><p class="field"><label>選択素材</label><span>${clips.map(c=>esc(state.assets.find(a=>a.id===c.assetId)?.name||'')).join('<br>')}</span></p>`; $('applyShift').onclick=()=>{const d=Number($('batchShift').value)||0;snapshot();for(const c of clips)c.start=Math.max(0,c.start+d);renderTimeline()};return}const c=clips[0],a=state.assets.find(x=>x.id===c.assetId);box.innerHTML=`<div class="selection-count">${esc(a?.name||'素材')}</div><div class="field-row"><div class="field"><label>開始位置（秒）</label><input id="clipStart" type="number" min="0" step=".1" value="${c.start.toFixed(1)}"></div><div class="field"><label>長さ（秒）</label><input id="clipDuration" type="number" min=".1" step=".1" value="${c.duration.toFixed(1)}"></div></div><div class="field"><label>素材タイプ</label><input disabled value="${a?.type||''}"></div><button class="tool-btn" id="duplicateClip">複製</button>`; $('clipStart').onchange=()=>{snapshot();c.start=Math.max(0,Number($('clipStart').value)||0);renderTimeline()};$('clipDuration').onchange=()=>{snapshot();c.duration=Math.max(.1,Number($('clipDuration').value)||.1);renderTimeline()};$('duplicateClip').onclick=()=>{snapshot();const copy={...c,id:crypto.randomUUID(),start:c.start+c.duration};for(const t of state.tracks)if(t.clips.includes(c))t.clips.push(copy);selectClip(copy.id)}}
@@ -76,24 +155,10 @@ function deleteSelected(){if(!state.selected.size)return;snapshot();for(const t 
 $('importBtn').onclick=$('dropZone').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>importFiles(e.target.files);$('dropZone').addEventListener('dragover',e=>{e.preventDefault();$('dropZone').classList.add('dragover')});$('dropZone').addEventListener('dragleave',()=>$('dropZone').classList.remove('dragover'));$('dropZone').addEventListener('drop',e=>{e.preventDefault();$('dropZone').classList.remove('dragover');importFiles(e.dataTransfer.files)});
 $('zoomSlider').oninput=e=>{state.zoom=Number(e.target.value);renderTimeline()};$('zoomInBtn').onclick=()=>{$('zoomSlider').value=Math.min(180,Number($('zoomSlider').value)+10);$('zoomSlider').oninput({target:$('zoomSlider')})};$('zoomOutBtn').onclick=()=>{$('zoomSlider').value=Math.max(30,Number($('zoomSlider').value)-10);$('zoomSlider').oninput({target:$('zoomSlider')})};$('deleteBtn').onclick=deleteSelected;
 $('addTrackBtn').onclick=()=>{const n=state.tracks.filter(t=>t.name.startsWith('V')).length+1;state.tracks.push({id:Date.now(),name:'V'+n,clips:[]});renderTimeline()};
-let playbackFrame=0;
-function syncPlaybackFrame(){
-  if(video.hidden||video.paused){playbackFrame=0;return}
-  state.playhead=video.currentTime||0;
-  $('timecode').textContent=fmt(state.playhead);
-  const head=document.querySelector('#timelineInner > .playhead');
-  if(head)head.style.transform=`translate3d(${state.playhead*state.zoom}px,0,0)`;
-  playbackFrame=requestAnimationFrame(syncPlaybackFrame);
-}
-function startPlaybackSync(){if(!playbackFrame)playbackFrame=requestAnimationFrame(syncPlaybackFrame)}
-function stopPlaybackSync(){if(playbackFrame){cancelAnimationFrame(playbackFrame);playbackFrame=0}state.playhead=video.currentTime||0;$('timecode').textContent=fmt(state.playhead);const head=document.querySelector('#timelineInner > .playhead');if(head)head.style.transform=`translate3d(${state.playhead*state.zoom}px,0,0)`}
-$('playBtn').onclick=()=>{if(video.hidden){const clip=state.tracks.flatMap(t=>t.clips).find(c=>state.selected.has(c.id));const asset=clip&&state.assets.find(a=>a.id===clip.assetId);if(asset?.type==='video')previewAsset(asset,false);else return}if(video.paused)video.play().catch(()=>showPreviewMessage('動画の再生を開始できませんでした'));else video.pause()};
-video.onplay=()=>{$('playBtn').textContent='Ⅱ';startPlaybackSync()};
-video.onpause=()=>{$('playBtn').textContent='▶';stopPlaybackSync()};
-video.onended=()=>{stopPlaybackSync();state.playhead=video.duration||state.playhead};
-video.ontimeupdate=()=>{if(video.paused)stopPlaybackSync()};
-
-$('toStartBtn').onclick=()=>{video.currentTime=0;state.playhead=0;$('timecode').textContent=fmt(0);const head=document.querySelector('#timelineInner > .playhead');if(head)head.style.transform='translate3d(0,0,0)'};$('toEndBtn').onclick=()=>{video.currentTime=Number.isFinite(video.duration)?video.duration:0;};$('fitBtn').onclick=()=>{$('previewStage').style.maxHeight='none'};
+$('playBtn').onclick=()=>state.playing?pauseComposite():playComposite();
+$('toStartBtn').onclick=()=>seekComposite(0);
+$('toEndBtn').onclick=()=>seekComposite(timelineEnd());
+$('fitBtn').onclick=()=>{$('previewStage').style.maxHeight='none'};
 $('exportBtn').onclick=()=>alert('書き出し機能は次の開発段階で実装します。現在は編集画面の基礎プロトタイプです。');
 /* IndexedDB project and template library */
 function openLibraryDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('EditoolLibrary',1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'id'});if(!db.objectStoreNames.contains('templates'))db.createObjectStore('templates',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -102,7 +167,7 @@ function libraryGetAll(store){return openLibraryDB().then(db=>new Promise((resol
 function libraryGet(store,id){return openLibraryDB().then(db=>new Promise((resolve,reject)=>{const req=db.transaction(store,'readonly').objectStore(store).get(id);req.onsuccess=()=>{db.close();resolve(req.result)};req.onerror=()=>{db.close();reject(req.error)}}))}
 function makeProjectRecord(name){return {id:state.projectId||crypto.randomUUID(),name:name,updatedAt:Date.now(),aspect:state.aspect,tracks:state.tracks.map(t=>({...t,clips:t.clips.map(c=>({...c}))})),assets:state.assets.map(a=>({id:a.id,name:a.name,type:a.type,duration:a.duration,blob:a.file}))}}
 async function saveLibraryRecord(asTemplate){const name=prompt(asTemplate?'テンプレート名':'プロジェクト名',state.projectName||'無題のプロジェクト');if(!name||!name.trim())return;const record=makeProjectRecord(name.trim());try{await libraryPut(asTemplate?'templates':'projects',record);if(!asTemplate){state.projectId=record.id;state.projectName=record.name}await refreshHomeLibrary();alert(asTemplate?'テンプレートを保存しました':'プロジェクトを保存しました')}catch(err){console.error(err);alert('保存できませんでした。ブラウザのIndexedDBが利用できるか確認してください')}}
-async function loadLibraryRecord(store,id){try{const record=await libraryGet(store,id);if(!record)return;resetProject();$('homeScreen').hidden=true;$('projectSetup').hidden=true;$('appShell').hidden=false;state.projectId=store==='projects'?record.id:null;state.projectName=record.name;state.aspect=record.aspect||{width:1920,height:1080};state.tracks=record.tracks||state.tracks;state.assets=(record.assets||[]).map(a=>{const file=new File([a.blob],a.name,{type:a.blob.type||''});return {...a,file,url:URL.createObjectURL(file)}});$('assetList').innerHTML='';if(!state.assets.length)$('assetList').innerHTML='<div class="empty-state">読み込んだ素材が<br>ここに表示されます</div>';state.assets.forEach(addAssetCard);state.selected.clear();state.undo=[];state.redo=[];renderTimeline();renderInspector();updateHistoryButtons();applyProjectAspect()}catch(err){console.error(err);alert('プロジェクトを開けませんでした')}}
+async function loadLibraryRecord(store,id){try{const record=await libraryGet(store,id);if(!record)return;resetProject();$('homeScreen').hidden=true;$('projectSetup').hidden=true;$('appShell').hidden=false;state.projectId=store==='projects'?record.id:null;state.projectName=record.name;state.aspect=record.aspect||{width:1920,height:1080};state.tracks=record.tracks||state.tracks;state.assets=(record.assets||[]).map(a=>{const file=new File([a.blob],a.name,{type:a.blob.type||''});const asset={...a,file,url:URL.createObjectURL(file)};prepareAssetMedia(asset);return asset});$('assetList').innerHTML='';if(!state.assets.length)$('assetList').innerHTML='<div class="empty-state">読み込んだ素材が<br>ここに表示されます</div>';state.assets.forEach(addAssetCard);state.selected.clear();state.undo=[];state.redo=[];renderTimeline();renderInspector();updateHistoryButtons();applyProjectAspect()}catch(err){console.error(err);alert('プロジェクトを開けませんでした')}}
 async function refreshHomeLibrary(){try{const results=await Promise.all([libraryGetAll('projects'),libraryGetAll('templates')]);function render(host,items,store){host.innerHTML='';if(!items.length){host.textContent=store==='projects'?'保存済みプロジェクトはありません':'テンプレートはありません';host.className='saved-list library-empty';return}host.className='saved-list';items.sort((a,b)=>b.updatedAt-a.updatedAt).forEach(item=>{const card=document.createElement('div');card.className='saved-card';const info=document.createElement('div');info.className='saved-info';const title=document.createElement('strong');title.textContent=item.name;const meta=document.createElement('span');meta.textContent=new Date(item.updatedAt).toLocaleString('ja-JP')+' · '+item.aspect.width+':'+item.aspect.height;info.append(title,meta);const button=document.createElement('button');button.className='tool-btn';button.textContent=store==='projects'?'開く':'テンプレートを使う';button.onclick=()=>loadLibraryRecord(store,item.id);card.append(info,button);host.append(card)})}render($('savedProjects'),results[0],'projects');render($('savedTemplates'),results[1],'templates')}catch(err){console.warn(err);$('savedProjects').textContent='保存機能を利用できません';$('savedTemplates').textContent='保存機能を利用できません'}}
 $('saveBtn').onclick=()=>saveLibraryRecord(false);
 $('saveTemplateBtn').onclick=()=>saveLibraryRecord(true);
