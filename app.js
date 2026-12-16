@@ -207,7 +207,7 @@ async function exportVideo(quality,qualityMode,fpsOverride){
   project.currentTime=Math.min(duration,project.currentTime+dt);
   syncMedia(project.currentTime,true);drawStage();
   const pct=clamp(project.currentTime/duration*100,0,100),status=$('#export-status'),bar=$('#export-progress-bar');
-  if(status){const elapsed=(now-exportStartedAt)/1000,remaining=pct>0?Math.max(0,elapsed*(100-pct)/pct):0;status.textContent=Math.floor(pct)+'% · '+fmt(project.currentTime,fps)+' · 経過 '+fmt(elapsed,1)+' · 残り約 '+fmt(remaining,1);}
+  if(status){const elapsed=(now-exportStartedAt)/1000,remaining=pct>0?Math.max(0,elapsed*(100-pct)/pct):0;status.textContent=Math.floor(pct)+'% · '+fmt(project.currentTime,fps)+' · 経過 '+Math.floor(elapsed)+'秒 · 残り約 '+Math.ceil(remaining)+'秒';}
   if(bar)bar.style.width=pct+'%';
   if(project.currentTime>=duration){playing=false;if(recorder.state==='recording')recorder.stop();return;}
   requestAnimationFrame(exportTick);
