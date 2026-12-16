@@ -508,7 +508,7 @@ function renderTimeline() {
     for(const c of items) {
       const el=document.createElement('div');el.className='clip-block '+c.type+(c.id===selectedId?' selected':'');
       el.dataset.clip=c.id;
-      el.style.left=(140+c.start*pps)+'px';
+      el.style.left=(c.start*pps)+'px';
       el.style.width=Math.max(34,clipDuration(c)*pps)+'px';
       const symbol={video:'▣',image:'▧',audio:'♫',text:'T',shape:'◇',null:'◎',particle:'✷'}[c.type]||'•';
       el.innerHTML='<span class="trim-handle left" data-edge="left"></span><span class="clip-symbol">'+symbol+'</span><span class="clip-title">'+esc(c.name||c.type)+'</span><span class="trim-handle right" data-edge="right"></span>';
@@ -649,7 +649,7 @@ async function saveTemplate() {
 async function useTemplate(id) {
   const t=await dbGet('templates',id);if(!t)return;
   for(const c of t.clips||[]) if(c.assetId) await loadAsset(c.assetId);
-  createProject(t.name+' - Copy',t.width,t.height,t.fps,t.project);
+  createProject(t.name+' - Copy',t.width,t.height,t.fps,t);
   toast('テンプレートを適用しました');
 }
 async function deleteProject() {
