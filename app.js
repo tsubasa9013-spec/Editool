@@ -171,7 +171,7 @@ async function exportVideo(quality,qualityMode,fpsOverride){
   if(exportDestination){for(const c of project.clips){try{mediaElements.get(c.id)?.__editoolGain?.disconnect(exportDestination);}catch(err){}}exportDestination=null;}
   restore();toast('書き出しを開始できません: '+(e.message||'初期化エラー'),true);return;
  }
- const chunks=[],duration=Math.max(project.duration,projectEnd(),.1),overlay=document.createElement('div');
+ const chunks=[],duration=Math.max(project.duration,projectEnd(),.1),exportStartedAt=performance.now(),overlay=document.createElement('div');
  overlay.id='export-overlay';
  overlay.innerHTML='<div class="export-card"><h3>動画を書き出し中</h3><p id="export-status">0% · '+canvas.width+' × '+canvas.height+'</p><div class="progress-track"><i id="export-progress-bar"></i></div><button class="wide-btn danger-btn" id="cancel-export">書き出しを中止</button></div>';
  document.body.append(overlay);
@@ -199,6 +199,7 @@ async function exportVideo(quality,qualityMode,fpsOverride){
   cleanup();
  };
  try{recorder.start(1000);}catch(e){failed=true;try{recorder.stop();}catch(err){}cleanup();toast('録画を開始できません: '+e.message,true);return;}
+ await syncMedia(0,true);
  playing=true;lastTick=performance.now();
  const exportTick=now=>{
   if(!playing||cancelled||failed||finished)return;
@@ -206,7 +207,7 @@ async function exportVideo(quality,qualityMode,fpsOverride){
   project.currentTime=Math.min(duration,project.currentTime+dt);
   syncMedia(project.currentTime,true);drawStage();
   const pct=clamp(project.currentTime/duration*100,0,100),status=$('#export-status'),bar=$('#export-progress-bar');
-  if(status)status.textContent=Math.floor(pct)+'% · '+fmt(project.currentTime,fps);
+  if(status){const elapsed=(now-exportStartedAt)/1000,remaining=pct>0?Math.max(0,elapsed*(100-pct)/pct):0;status.textContent=Math.floor(pct)+'% · '+fmt(project.currentTime,fps)+' · 経過 '+fmt(elapsed,1)+' · 残り約 '+fmt(remaining,1);}
   if(bar)bar.style.width=pct+'%';
   if(project.currentTime>=duration){playing=false;if(recorder.state==='recording')recorder.stop();return;}
   requestAnimationFrame(exportTick);
