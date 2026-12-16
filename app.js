@@ -135,13 +135,15 @@ function ensureAudioContext(){if(!audioContext){const C=window.AudioContext||win
 async function exportVideo(quality,qualityMode,fpsOverride){
  if(!project||exportRecorder?.state==='recording')return;
  const previousTime=project.currentTime,previousDirection=playDirection,oldW=canvas.width,oldH=canvas.height;
+ const short=Math.min(project.width,project.height),ratio=(quality||1080)/short,plannedW=Math.round(project.width*ratio),plannedH=Math.round(project.height*ratio),plannedFps=clamp(Number(fpsOverride)||project.fps||30,1,60),pixelRate=plannedW*plannedH*plannedFps,deviceMemory=Number(navigator.deviceMemory)||0;
+ if(plannedW>4096||plannedH>4096||plannedW*plannedH>16777216){toast('この解像度は処理上限を超えています。解像度を下げてください','error');return;}
+ if(deviceMemory>0&&deviceMemory<=4&&(plannedW*plannedH>8500000||pixelRate>300000000)){toast('この端末では選択した解像度・FPSの負荷が高すぎる可能性があります。1080pまたは30 FPSを推奨します','error');return;}
  const mime=getExportMime();
  if(!mime||!canvas.captureStream||!window.MediaRecorder){toast('このブラウザは動画書き出しに対応していません','error');return;}
  pausePlayback();
- const short=Math.min(project.width,project.height),ratio=(quality||1080)/short;
- canvas.width=Math.round(project.width*ratio);canvas.height=Math.round(project.height*ratio);fitStage();
+ canvas.width=plannedW;canvas.height=plannedH;fitStage();
  project.currentTime=0;playDirection=1;
- const fps=clamp(Number(fpsOverride)||project.fps||30,1,60),base=canvas.width*canvas.height*fps*.11;
+ const fps=plannedFps,base=canvas.width*canvas.height*fps*.11;
  const bitrate=qualityMode==='maximum'?Math.min(85000000,base*1.5):qualityMode==='standard'?Math.min(18000000,base*.65):Math.min(55000000,base);
  let stream=null,recorder=null;
  const restore=()=>{
@@ -173,8 +175,9 @@ async function exportVideo(quality,qualityMode,fpsOverride){
  overlay.id='export-overlay';
  overlay.innerHTML='<div class="export-card"><h3>動画を書き出し中</h3><p id="export-status">0% · '+canvas.width+' × '+canvas.height+'</p><div class="progress-track"><i id="export-progress-bar"></i></div><button class="wide-btn danger-btn" id="cancel-export">書き出しを中止</button></div>';
  document.body.append(overlay);
- let cancelled=false,failed=false,finished=false;
+ let cancelled=false,failed=false,finished=false,cleaned=false;
  const cleanup=()=>{
+  if(cleaned)return;cleaned=true;
   overlay.remove();restore();
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(exportDestination){for(const c of project.clips){try{mediaElements.get(c.id)?.__editoolGain?.disconnect(exportDestination);}catch(e){}}exportDestination=null;}
@@ -182,7 +185,7 @@ async function exportVideo(quality,qualityMode,fpsOverride){
  };
  $('#cancel-export').onclick=()=>{cancelled=true;if(recorder.state==='recording')recorder.stop();};
  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
- recorder.onerror=e=>{failed=true;console.error('Export recorder error',e);toast('書き出し中にエラーが発生しました','error');};
+ recorder.onerror=e=>{failed=true;console.error('Export recorder error',e);toast('書き出し中にエラーが発生しました','error');try{if(recorder.state==='recording')recorder.stop();else cleanup();}catch(err){cleanup();}};
  recorder.onstop=()=>{
   if(finished)return;finished=true;
   const type=(recorder.mimeType||mime).split(';')[0],ext=type.includes('mp4')?'mp4':'webm';
