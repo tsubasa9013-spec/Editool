@@ -204,7 +204,7 @@ async function importFiles(files) {
       };
       project.clips.push(clip);
       project.duration=Math.max(project.duration,clip.start+clipDuration(clip));
-      selectedId=clip.id;
+      selectedId=clip.id; selectedIds=new Set([clip.id]);
     } catch(e) {
       console.error(e); toast('素材の保存に失敗しました: '+file.name,'error');
     }
@@ -574,6 +574,9 @@ function renderInspector() {
       '<button class="wide-btn" data-act="backup">⇩ プロジェクトをバックアップ</button><button class="wide-btn" data-act="import-backup">⇧ バックアップを復元</button>'+
       '<button class="wide-btn" data-act="save-template">✩ テンプレートとして保存</button><button class="wide-btn danger-outline" data-act="project-delete">プロジェクトを削除</button>'+
       '<div class="hint">編集内容と読み込んだ素材は、このブラウザの端末内データベースに自動保存されます。別端末との同期はされません。</div></div>';
+    const ratioValue=project.width+'x'+project.height;
+    $('#ratio-select').value=['1920x1080','1080x1920','1080x1080','1440x1080'].includes(ratioValue)?ratioValue:'custom';
+    $('[data-project-field="quality"]').value=project.settings.quality||'1080';
   }
 }
 function renderAll() {
@@ -677,6 +680,7 @@ function changeField(input) {
   if(key==='parentId'&&value===c.id)value=null;
   c[key]=value;
   if(key==='reverse') setClipReverse(c,value);
+  if(key==='volume'){const node=audioNodes.get(c.assetId);if(node)node.gain.gain.value=clamp(c.volume,0,2);}
   if(key==='start') c.start=Math.max(0,c.start);
   if(key==='in') c.in=Math.max(0,c.in);
   if(key==='out') c.out=Math.max(c.in+.05,c.out);
@@ -724,8 +728,7 @@ function timelinePointerDown(e) {
     if(getTrack(c.trackId)?.locked){toast('このトラックはロックされています');return;}
     const edge=e.target.dataset.edge||null;
     if(!selectedIds.has(c.id)||e.ctrlKey||e.metaKey) selectClip(c.id,e.ctrlKey||e.metaKey);
-    selectClip(c.id,e.ctrlKey||e.metaKey);
-    const items=selectedIds.has(c.id)?Array.from(selectedIds).map(id=>{const item=getClip(id);return {id,start:item?.start||0,trackId:item?.trackId};}):[{id:c.id,start:c.start,trackId:c.trackId}];
+    const items=selectedIds.size?Array.from(selectedIds).map(id=>{const item=getClip(id);return {id,start:item?.start||0,trackId:item?.trackId};}):[{id:c.id,start:c.start,trackId:c.trackId}];
     dragState={id:c.id,items,edge,startX:e.clientX,startY:e.clientY,startTime:c.start,startIn:c.in,startOut:c.out,trackId:c.trackId,mode:edge?'trim':'move',moved:false};
     $('#timeline-content').setPointerCapture?.(e.pointerId);
     e.preventDefault();return;
