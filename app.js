@@ -108,9 +108,91 @@ async function useTemplate(id){const t=await dbGet('templates',id);if(!t||!proje
 async function startFromTemplate(id){const t=await dbGet('templates',id);if(!t)return;const tp=t.project||t;releaseAssetUrls();project=newProjectData((t.name||tp.title)+' Project',tp.width,tp.height,tp.fps);project.duration=Math.max(15,tp.duration||15);await dbPut('projects',project);selectedId=null;selectedIds.clear();undoStack=[];redoStack=[];openEditor();await useTemplate(id);}
 function importTemplateFile(){$('#template-input').click();}async function openTemplatePicker(){const ts=await dbAll('templates');const body=ts.length?'<div class="template-picker">'+ts.map(t=>'<button class="wide-btn" data-template-use="'+esc(t.id)+'">✩ '+esc(t.name)+' を使用</button>').join('')+'</div>':'<p>テンプレートがありません。保存済みの .etemplate ファイルを読み込むか、現在のプロジェクトから作成してください。</p>';showModal('テンプレート',body,'現在のプロジェクトを保存',()=>{closeModal();saveTemplate();});}
 function exportSettingsModal(){if(!project)return;showModal('動画を書き出す','<label>解像度<select id="export-quality"><option value="720">HD 720p</option><option value="1080" selected>Full HD 1080p</option><option value="1440">QHD 1440p</option><option value="2160">4K UHD 2160p</option></select></label><label>品質<select id="export-bitrate"><option value="standard">標準</option><option value="high" selected>高画質</option><option value="maximum">最高画質</option></select></label><label>書き出しFPS<select id="export-fps"><option value="source" selected>プロジェクト設定（'+project.fps+' FPS）</option><option value="30">30 FPS</option><option value="60">60 FPS</option></select></label><p>高解像度・高FPSほど処理負荷とファイル容量が増えます。書き出し中は画面を開いたままにしてください。</p>','書き出し開始',()=>{const q=Number($('#export-quality').value),b=$('#export-bitrate').value,fps=$('#export-fps').value==='source'?project.fps:Number($('#export-fps').value);closeModal();exportVideo(q,b,fps);});}
-function getExportMime(){if(!window.MediaRecorder)return'';const types=['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];return types.find(m=>MediaRecorder.isTypeSupported(m))||'';}
+function getExportMime(){
+ if(!window.MediaRecorder)return '';
+ const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+ for(const type of types){try{if(!MediaRecorder.isTypeSupported||MediaRecorder.isTypeSupported(type))return type;}catch(e){}}
+ return '';
+}
 function ensureAudioContext(){if(!audioContext){const C=window.AudioContext||window.webkitAudioContext;if(C)audioContext=new C();}return audioContext;}
-async function exportVideo(quality,qualityMode,fpsOverride){if(!project||exportRecorder?.state==='recording')return;const previousTime=project.currentTime,previousDirection=playDirection;const mime=getExportMime();if(!mime||!canvas.captureStream){toast('このブラウザは動画書き出しに対応していません','error');return;}pausePlayback();const oldW=canvas.width,oldH=canvas.height,short=Math.min(project.width,project.height),ratio=(quality||1080)/short;canvas.width=Math.round(project.width*ratio);canvas.height=Math.round(project.height*ratio);fitStage();project.currentTime=0;playDirection=1;const fps=clamp(Number(fpsOverride)||project.fps||30,1,60),base=canvas.width*canvas.height*fps*.11,bitrate=qualityMode==='maximum'?Math.min(85000000,base*1.5):qualityMode==='standard'?Math.min(18000000,base*.65):Math.min(55000000,base);let stream;try{stream=canvas.captureStream(fps);const ac=ensureAudioContext();if(ac){await ac.resume();exportDestination=ac.createMediaStreamDestination();for(const c of project.clips){if(c.type!=='video'&&c.type!=='audio')continue;const el=ensureElement(c),gain=el&&ensureAudioGraph(el);if(gain){try{gain.connect(exportDestination);}catch(e){}}}exportDestination.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}exportRecorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate,audioBitsPerSecond:qualityMode==='maximum'?320000:qualityMode==='standard'?128000:192000});}catch(e){project.currentTime=previousTime;playDirection=previousDirection;canvas.width=oldW;canvas.height=oldH;fitStage();drawStage();updateTransport();updatePlayheadPosition();toast('書き出しを開始できません: '+e.message,true);return;}const chunks=[],duration=Math.max(project.duration,projectEnd(),.1),overlay=document.createElement('div');overlay.id='export-overlay';overlay.innerHTML='<div class="export-card"><h3>動画を書き出し中</h3><p id="export-status">0% · '+canvas.width+' × '+canvas.height+'</p><div class="progress-track"><i id="export-progress-bar"></i></div><button class="wide-btn danger-btn" id="cancel-export">書き出しを中止</button></div>';document.body.append(overlay);let cancelled=false;$('#cancel-export').onclick=()=>{cancelled=true;if(exportRecorder?.state==='recording')exportRecorder.stop();};exportRecorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};exportRecorder.onerror=e=>{console.error(e);toast('書き出し中にエラーが発生しました','error');};exportRecorder.onstop=()=>{playing=false;const type=mime.split(';')[0],ext=type.includes('mp4')?'mp4':'webm';if(!cancelled){const blob=new Blob(chunks,{type}),file=new File([blob],(project.title||'Editool')+'.'+ext,{type});if(navigator.canShare?.({files:[file]})&&navigator.share)navigator.share({files:[file],title:file.name}).catch(()=>exportBlob(blob,file.name));else exportBlob(blob,file.name);toast('動画を書き出しました');}else toast('書き出しを中止しました');overlay.remove();project.currentTime=previousTime;playDirection=previousDirection;canvas.width=oldW;canvas.height=oldH;fitStage();drawStage();updateTransport();updatePlayheadPosition();for(const tr of stream.getTracks())tr.stop();if(exportDestination){for(const c of project.clips){const el=mediaElements.get(c.id);try{el?.__editoolGain?.disconnect(exportDestination);}catch(e){}}exportDestination=null;}saveNow();};playing=true;lastTick=performance.now();exportRecorder.start(1000);const exportTick=now=>{if(!playing||cancelled)return;const dt=Math.min(.06,(now-lastTick)/1000);lastTick=now;project.currentTime+=dt;syncMedia(project.currentTime,true);drawStage();const pct=clamp(project.currentTime/duration*100,0,100);$('#export-status').textContent=Math.floor(pct)+'% · '+fmt(project.currentTime,fps);$('#export-progress-bar').style.width=pct+'%';if(project.currentTime>=duration){playing=false;exportRecorder.stop();return;}requestAnimationFrame(exportTick);};requestAnimationFrame(exportTick);}
+async function exportVideo(quality,qualityMode,fpsOverride){
+ if(!project||exportRecorder?.state==='recording')return;
+ const previousTime=project.currentTime,previousDirection=playDirection,oldW=canvas.width,oldH=canvas.height;
+ const mime=getExportMime();
+ if(!mime||!canvas.captureStream||!window.MediaRecorder){toast('このブラウザは動画書き出しに対応していません','error');return;}
+ pausePlayback();
+ const short=Math.min(project.width,project.height),ratio=(quality||1080)/short;
+ canvas.width=Math.round(project.width*ratio);canvas.height=Math.round(project.height*ratio);fitStage();
+ project.currentTime=0;playDirection=1;
+ const fps=clamp(Number(fpsOverride)||project.fps||30,1,60),base=canvas.width*canvas.height*fps*.11;
+ const bitrate=qualityMode==='maximum'?Math.min(85000000,base*1.5):qualityMode==='standard'?Math.min(18000000,base*.65):Math.min(55000000,base);
+ let stream=null,recorder=null;
+ const restore=()=>{
+  playing=false;project.currentTime=previousTime;playDirection=previousDirection;
+  canvas.width=oldW;canvas.height=oldH;fitStage();drawStage();updateTransport();updatePlayheadPosition();
+ };
+ try{
+  drawStage();stream=canvas.captureStream(fps);
+  const ac=ensureAudioContext();
+  if(ac){
+   await ac.resume();
+   exportDestination=ac.createMediaStreamDestination();
+   for(const c of project.clips){
+    if(c.type!=='video'&&c.type!=='audio')continue;
+    const el=ensureElement(c),gain=el&&ensureAudioGraph(el);
+    if(gain){try{gain.connect(exportDestination);}catch(e){}}
+   }
+   exportDestination.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  }
+  const options={mimeType:mime,videoBitsPerSecond:bitrate,audioBitsPerSecond:qualityMode==='maximum'?320000:qualityMode==='standard'?128000:192000};
+  try{recorder=new MediaRecorder(stream,options);}catch(firstError){recorder=new MediaRecorder(stream,{mimeType:mime});}
+  exportRecorder=recorder;
+ }catch(e){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(exportDestination){for(const c of project.clips){try{mediaElements.get(c.id)?.__editoolGain?.disconnect(exportDestination);}catch(err){}}exportDestination=null;}
+  restore();toast('書き出しを開始できません: '+(e.message||'初期化エラー'),true);return;
+ }
+ const chunks=[],duration=Math.max(project.duration,projectEnd(),.1),overlay=document.createElement('div');
+ overlay.id='export-overlay';
+ overlay.innerHTML='<div class="export-card"><h3>動画を書き出し中</h3><p id="export-status">0% · '+canvas.width+' × '+canvas.height+'</p><div class="progress-track"><i id="export-progress-bar"></i></div><button class="wide-btn danger-btn" id="cancel-export">書き出しを中止</button></div>';
+ document.body.append(overlay);
+ let cancelled=false,failed=false,finished=false;
+ const cleanup=()=>{
+  overlay.remove();restore();
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(exportDestination){for(const c of project.clips){try{mediaElements.get(c.id)?.__editoolGain?.disconnect(exportDestination);}catch(e){}}exportDestination=null;}
+  saveNow();exportRecorder=null;
+ };
+ $('#cancel-export').onclick=()=>{cancelled=true;if(recorder.state==='recording')recorder.stop();};
+ recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
+ recorder.onerror=e=>{failed=true;console.error('Export recorder error',e);toast('書き出し中にエラーが発生しました','error');};
+ recorder.onstop=()=>{
+  if(finished)return;finished=true;
+  const type=(recorder.mimeType||mime).split(';')[0],ext=type.includes('mp4')?'mp4':'webm';
+  if(!cancelled&&!failed&&chunks.length){
+   const blob=new Blob(chunks,{type}),file=new File([blob],(project.title||'Editool')+'.'+ext,{type});
+   if(navigator.canShare?.({files:[file]})&&navigator.share)navigator.share({files:[file],title:file.name}).catch(()=>exportBlob(blob,file.name));
+   else exportBlob(blob,file.name);
+   toast('動画を書き出しました');
+  }else if(cancelled)toast('書き出しを中止しました');
+  else toast('動画データを作成できませんでした。解像度やFPSを下げて再試行してください','error');
+  cleanup();
+ };
+ try{recorder.start(1000);}catch(e){failed=true;try{recorder.stop();}catch(err){}cleanup();toast('録画を開始できません: '+e.message,true);return;}
+ playing=true;lastTick=performance.now();
+ const exportTick=now=>{
+  if(!playing||cancelled||failed||finished)return;
+  const dt=Math.min(.06,Math.max(0,(now-lastTick)/1000));lastTick=now;
+  project.currentTime=Math.min(duration,project.currentTime+dt);
+  syncMedia(project.currentTime,true);drawStage();
+  const pct=clamp(project.currentTime/duration*100,0,100),status=$('#export-status'),bar=$('#export-progress-bar');
+  if(status)status.textContent=Math.floor(pct)+'% · '+fmt(project.currentTime,fps);
+  if(bar)bar.style.width=pct+'%';
+  if(project.currentTime>=duration){playing=false;if(recorder.state==='recording')recorder.stop();return;}
+  requestAnimationFrame(exportTick);
+ };
+ requestAnimationFrame(exportTick);
+}
 function storageInfo(){Promise.all([navigator.storage?.estimate?.()||Promise.resolve({}),dbAll('projects'),dbAll('assets'),navigator.storage?.persisted?.()||Promise.resolve(false)]).then(([est,ps,as,persisted])=>{const mb=n=>((n||0)/1048576).toFixed(1)+' MB';showModal('端末内の保存状況','<p>プロジェクト：'+ps.length+' 件<br>素材：'+as.length+' 個<br>使用量：'+mb(est.usage)+'<br>推定上限：'+mb(est.quota)+'<br>保存領域の保護：'+(persisted?'有効':'未保証')+'</p><p>ブラウザのサイトデータ削除などで端末内データが消える可能性があります。大切な作品は .editool ファイルとして別途保存してください。</p>','閉じる',closeModal);});}
 function selectRatio(ratio){const wh=ratioPresets[ratio];if(!wh)return;pushUndo();project.width=wh[0];project.height=wh[1];renderAll();scheduleSave();}
 function handleAction(a){if(!project&&!['new-project','restore-file','import-template','storage-info','modal-close','modal-ok'].includes(a))return;switch(a){
