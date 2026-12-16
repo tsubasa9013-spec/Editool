@@ -18,6 +18,7 @@ let quickImportAfterCreate = false;
 let activeTab = 'layer';
 let zoom = 55;
 let playing = false;
+let playbackDirection = 1;
 let raf = 0;
 let lastTick = 0;
 let saveTimer = 0;
@@ -310,14 +311,14 @@ function syncMediaToTime(seek=false) {
     const active=local>=0 && local<clipDuration(c);
     if(!active) { if(!el.paused) el.pause(); continue; }
     const src=c.reverse ? (c.out-local*(c.speed||1)) : (c.in+local*(c.speed||1));
-    if(seek || c.reverse || Math.abs((el.currentTime||0)-src)>.35) {
+    if(seek || c.reverse || playbackDirection<0 || Math.abs((el.currentTime||0)-src)>.35) {
       try { el.currentTime=clamp(src,0,Math.max(.01,(c.sourceDuration||c.out||5)-.02)); } catch(e){}
     }
     el.playbackRate=clamp(c.speed||1,.25,4);
     const node=audioNodes.get(c.assetId); if(node) node.gain.gain.value=c.volume??1;
-    if(c.type==='video' && !c.reverse && playing && el.paused) el.play().catch(()=>{});
-    if(c.type==='audio' && !c.reverse && playing && el.paused) el.play().catch(()=>{});
-    if((c.type==='video'||c.type==='audio') && (!playing||c.reverse) && !el.paused) el.pause();
+    if(c.type==='video' && !c.reverse && playing && playbackDirection>0 && el.paused) el.play().catch(()=>{});
+    if(c.type==='audio' && !c.reverse && playing && playbackDirection>0 && el.paused) el.play().catch(()=>{});
+    if((c.type==='video'||c.type==='audio') && (!playing||c.reverse||playbackDirection<0) && !el.paused) el.pause();
   }
 }
 function ensureAudioGraph(c, el) {
@@ -331,6 +332,7 @@ function ensureAudioGraph(c, el) {
 }
 function startPlayback() {
   if(!project || playing) return;
+  playbackDirection=1;
   playing=true; lastTick=performance.now();
   if(!audioContext) { try { audioContext=new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
   if(audioContext?.state==='suspended') audioContext.resume().catch(()=>{});
@@ -347,8 +349,15 @@ function startPlayback() {
   $('[data-act="play"]').textContent='Ⅱ';
   cancelAnimationFrame(raf); raf=requestAnimationFrame(tick);
 }
+function startRewind() {
+  if(!project) return;
+  pausePlayback(); playbackDirection=-2; playing=true; lastTick=performance.now();
+  for(const c of project.clips) { const el=media.get(c.assetId)?.element; if(el&&!el.paused)el.pause(); }
+  $('[data-act="play"]').textContent='↶';
+  cancelAnimationFrame(raf); raf=requestAnimationFrame(tick);
+}
 function pausePlayback() {
-  playing=false; cancelAnimationFrame(raf);
+  playing=false; playbackDirection=1; cancelAnimationFrame(raf);
   for(const c of project?.clips||[]) {
     const el=media.get(c.assetId)?.element;
     if(el && !el.paused) el.pause();
@@ -358,9 +367,11 @@ function pausePlayback() {
 function tick(now) {
   if(!playing || !project) return;
   const dt=Math.min(.08,(now-lastTick)/1000); lastTick=now;
-  project.currentTime+=dt;
-  if(project.currentTime>=projectEnd()) {
+  project.currentTime+=dt*playbackDirection;
+  if(playbackDirection>0 && project.currentTime>=projectEnd()) {
     project.currentTime=projectEnd(); pausePlayback();
+  } else if(playbackDirection<0 && project.currentTime<=0) {
+    project.currentTime=0; pausePlayback();
   }
   syncMediaToTime(false);
   drawStage(); updateTransport(); updatePlayheadVisual();
@@ -914,6 +925,7 @@ function handleAction(action) {
     case 'undo':undo();break;
     case 'redo':redo();break;
     case 'play':playing?pausePlayback():startPlayback();break;
+    case 'rewind':(playing&&playbackDirection<0)?pausePlayback():startRewind();break;
     case 'to-start':pausePlayback();setPlayhead(0);break;
     case 'to-end':pausePlayback();setPlayhead(projectEnd());break;
     case 'step-back':pausePlayback();setPlayhead(project.currentTime-1/project.fps);break;
