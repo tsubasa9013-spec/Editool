@@ -404,8 +404,9 @@ function effectFilter(c) {
 }
 function drawStage() {
   if(!project||!ctx) return;
-  const w=canvas.width,h=canvas.height;
-  ctx.clearRect(0,0,w,h);
+  const w=project.width,h=project.height,pw=canvas.width,ph=canvas.height;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,pw,ph);
+  ctx.setTransform(pw/w,0,0,ph/h,0,0);
   ctx.fillStyle=project.background||'#101116'; ctx.fillRect(0,0,w,h);
   const ordered=project.tracks.slice().reverse().filter(t=>t.visible!==false).flatMap(t=>project.clips.filter(c=>c.trackId===t.id));
   let visible=false;
@@ -977,7 +978,6 @@ function wireEvents() {
   });
   document.addEventListener('click',e=>{
     if(e.target.matches('.create-project'))newProjectModal();
-    if(e.target.closest('.import-home'))newProjectModal();
     if(e.target.closest('.modal-backdrop')&&e.target.classList.contains('modal-backdrop'))closeModal();
   });
   $('#media-input').addEventListener('change',e=>{importFiles(e.target.files);e.target.value='';});
