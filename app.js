@@ -613,7 +613,7 @@ function showModal(title,body,okText='保存',onOk=null) {
   root.innerHTML='<div class="modal-backdrop"><div class="modal-card"><div class="modal-heading"><b>'+title+'</b><button data-act="modal-close">×</button></div><div class="modal-body">'+body+'</div><div class="modal-footer"><button class="secondary-btn" data-act="modal-close">キャンセル</button><button class="primary-btn" id="modal-ok">'+okText+'</button></div></div></div>';
   $('#modal-ok').onclick=()=>{if(onOk)onOk();};
 }
-function closeModal(){ $('#modal-root').innerHTML=''; }
+function closeModal(){ $('#modal-root').innerHTML=''; if(!project)quickImportAfterCreate=false; }
 function newProjectModal() {
   showModal('新しいプロジェクト',[
     '<label>プロジェクト名<input id="new-name" value="Untitled Project"></label>',
@@ -894,7 +894,7 @@ function storageInfo() {
     navigator.storage?.persisted?.()||Promise.resolve(false)
   ]).then(([estimate,projects,assets,persisted])=>{
     const mb=n=>((n||0)/1024/1024).toFixed(1)+' MB';
-    showModal('端末内の保存状況','<div class="storage-stat"><span>プロジェクト</span><b>'+projects.length+'</b></div><div class="storage-stat"><span>素材</span><b>'+assets.length+' 個</b></div><div class="storage-stat"><span>使用量</span><b>'+mb(estimate.usage)+'</b></div><div class="storage-stat"><span>推定上限</span><b>'+mb(estimate.quota)+'</b></div><p class="hint">ブラウザのサイトデータ削除、プライベートブラウズ、端末の空き容量不足などで消える可能性があります。大切な作品は .editool 形式でバックアップしてください。</p>','閉じる',closeModal);
+    showModal('端末内の保存状況','<div class="storage-stat"><span>プロジェクト</span><b>'+projects.length+'</b></div><div class="storage-stat"><span>素材</span><b>'+assets.length+' 個</b></div><div class="storage-stat"><span>使用量</span><b>'+mb(estimate.usage)+'</b></div><div class="storage-stat"><span>保存領域の保護</span><b>'+(persisted?'有効':'未保証')+'</b></div><div class="storage-stat"><span>推定上限</span><b>'+mb(estimate.quota)+'</b></div><p class="hint">ブラウザのサイトデータ削除、プライベートブラウズ、端末の空き容量不足などで消える可能性があります。大切な作品は .editool 形式でバックアップしてください。</p>','閉じる',closeModal);
   });
 }
 function changeRatio() {
