@@ -1,84 +1,129 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#111318">
-  <title>Editool</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%237c6cff'/%3E%3Cpath d='M42 17H22v30h20M22 32h16' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Editool — モバイルファーストの本格動画編集スタジオ">
+  <title>Editool Studio</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="assets/branding.js"></script>
 </head>
 <body>
-  <main class="home-screen" id="homeScreen">
-    <div class="home-top">
-      <div class="home-brand"><div class="home-brand-mark">E</div><span>Editool</span><span class="version">PREVIEW</span></div>
-      <span class="home-local">LOCAL VIDEO EDITOR</span>
-    </div>
-    <section class="home-hero">
-      <div class="home-copy">
-        <span class="eyebrow">YOUR CREATIVE WORKSPACE</span>
-        <h1>動画編集を、<br><em>もっと自由に。</em></h1>
-        <p>素材を並べて、音を重ねて、思い描いた映像へ。<br>Editoolで編集を始めましょう。</p>
-        <div class="home-actions">
-          <button class="home-primary" id="newProjectBtn"><span>＋</span> 新しいプロジェクト</button>
-          <button class="home-secondary" id="homeImportBtn">素材を選んで開始 <span>↗</span></button>
+  <div id="app">
+    <section id="home" class="screen home-screen">
+      <header class="home-top">
+        <div class="brand-lockup"><span class="brand-mark">E</span><div><b>Editool</b><small>CREATIVE STUDIO</small></div></div>
+        <button class="icon-btn" data-act="storage-info" aria-label="保存情報">☷</button>
+      </header>
+      <main class="home-main">
+        <div class="welcome">
+          <div class="eyebrow">MOBILE VIDEO WORKSPACE</div>
+          <h1>映像を、思い通りに。</h1>
+          <p>スマホでも細かく編集できる、レイヤー型ビデオエディター。</p>
+          <button class="primary-btn create-project">＋ 新しいプロジェクト</button>
+          <button class="secondary-btn import-home" data-act="quick-import">素材から編集を始める ↗</button>
         </div>
-        <input id="homeFileInput" type="file" accept="video/*,audio/*,image/*" multiple hidden>
-      </div>
-      <div class="home-art" aria-hidden="true">
-        <div class="art-glow"></div><div class="art-window">
-          <div class="art-bar"><i></i><i></i><i></i><span>EDITOOL / WORKSPACE</span></div>
-          <div class="art-preview"><div class="art-play">▶</div><div class="art-caption">YOUR STORY<br><b>STARTS HERE.</b></div></div>
-          <div class="art-timeline"><div class="art-track"><i></i><i></i><i></i></div><div class="art-track second"><i></i><i></i></div><div class="art-track third"><i></i></div></div>
+        <div class="home-section">
+          <div class="section-heading"><h2>最近のプロジェクト</h2><span id="project-count">0</span></div>
+          <div id="project-list" class="project-grid"><div class="empty-state">まだプロジェクトがありません。<br>新しいプロジェクトから始めましょう。</div></div>
         </div>
-        <div class="art-tag">EDIT WITHOUT LIMITS</div>
-      </div>
+        <div class="home-section">
+          <div class="section-heading"><h2>テンプレート</h2><span>MY PRESETS</span></div>
+          <div id="template-list" class="template-grid"><div class="empty-state compact">保存したテンプレートはここに表示されます。</div></div>
+        </div>
+        <footer class="home-footer">Editool Studio <span>•</span> Local-first editing</footer>
+      </main>
     </section>
-    <section class="home-library"><div class="library-column"><div class="library-heading"><div><span class="eyebrow">RECENT WORK</span><h2>保存済みプロジェクト</h2></div></div><div id="savedProjects" class="saved-list"><p class="library-empty">保存済みプロジェクトはありません</p></div></div><div class="library-column"><div class="library-heading"><div><span class="eyebrow">MY TEMPLATES</span><h2>保存済みテンプレート</h2></div></div><div id="savedTemplates" class="saved-list"><p class="library-empty">テンプレートはありません</p></div></div></section>
-    <section class="home-bottom">
-      <div><span class="eyebrow">GET STARTED</span><h2>何から始めますか？</h2></div>
-      <div class="home-feature-grid">
-        <article class="home-feature"><span class="feature-icon">▣</span><div><strong>動画・画像を編集</strong><p>素材を読み込んでタイムラインへ</p></div><span class="feature-arrow">↗</span></article>
-        <article class="home-feature"><span class="feature-icon">♫</span><div><strong>音声・BGMを追加</strong><p>映像に音を重ねて組み立てる</p></div><span class="feature-arrow">↗</span></article>
-        <article class="home-feature"><span class="feature-icon">✦</span><div><strong>自由な編集環境</strong><p>シンプルさと細かな調整を両立</p></div><span class="feature-arrow">✦</span></article>
-      </div>
-    </section>
-    <footer class="home-footer"><span>EDITOOL · PREVIEW BUILD</span><span>YOUR PROJECTS STAY ON THIS DEVICE</span></footer>
-  </main>
-  <section class="setup-overlay" id="projectSetup" hidden><div class="setup-dialog"><div class="setup-top"><div><span class="eyebrow">NEW PROJECT</span><h2>プロジェクトを作成</h2></div><button class="icon-btn" id="closeSetupBtn">×</button></div><p class="setup-description">動画の用途に合わせてキャンバスの縦横比を選択してください。</p><div class="ratio-options"><button class="ratio-option active" data-ratio="16:9"><b>16:9</b><span>YouTube通常動画</span></button><button class="ratio-option" data-ratio="9:16"><b>9:16</b><span>YouTube Shorts・TikTok</span></button><button class="ratio-option" data-ratio="1:1"><b>1:1</b><span>Instagram投稿</span></button><button class="ratio-option" data-ratio="4:3"><b>4:3</b><span>旧式映像・一般的な画面</span></button><button class="ratio-option" data-ratio="custom"><b>カスタム</b><span>幅・高さを自由入力</span></button></div><div class="custom-ratio" id="customRatio" hidden><label>幅 <input id="customWidth" type="number" min="1" max="7680" value="1920"></label><span>×</span><label>高さ <input id="customHeight" type="number" min="1" max="7680" value="1080"></label></div><div class="setup-actions"><button class="subtle-btn" id="cancelSetupBtn">キャンセル</button><button class="home-primary" id="createProjectBtn">プロジェクトを作成</button></div></div></section>
-  <div class="app-shell" id="appShell" hidden>
-    <header class="topbar">
-      <div class="brand"><div class="brand-mark">E</div><span>Editool</span><span class="version">PREVIEW</span></div>
-      <nav class="top-actions"><button class="subtle-btn" id="homeBtn" title="ホームへ戻る">⌂ ホーム</button><button id="undoBtn" class="icon-btn" title="元に戻す">↶</button><button id="redoBtn" class="icon-btn" title="やり直す">↷</button><span class="top-divider"></span><button class="subtle-btn" id="saveBtn">保存</button><button class="subtle-btn" id="saveTemplateBtn">テンプレート保存</button><button class="export-btn" id="exportBtn">書き出し</button></nav>
-    </header>
-    <main class="workspace">
-      <aside class="media-panel panel">
-        <div class="panel-heading"><div><span class="eyebrow">PROJECT</span><h2>メディア</h2></div><button id="importBtn" class="plus-btn" title="素材を追加">＋</button></div>
-        <div class="media-tabs"><button class="active">素材</button><button>音声</button><button>テキスト</button></div>
-        <div class="import-drop" id="dropZone"><div class="upload-icon">＋</div><strong>素材を追加</strong><span>クリックまたはドラッグ＆ドロップ</span><small>動画・画像・音声</small></div>
-        <div class="asset-list" id="assetList"><div class="empty-state">読み込んだ素材が<br>ここに表示されます</div></div>
-        <input id="fileInput" type="file" accept="video/*,audio/*,image/*" multiple hidden>
-      </aside>
-      <section class="center-panel">
-        <section class="preview-panel panel" id="previewPanel">
-          <div class="panel-heading preview-heading"><div><span class="eyebrow">CANVAS</span><h2>プレビュー</h2></div><div class="preview-tools"><span id="previewResolution">1920 × 1080</span><button class="icon-btn" id="fitBtn" title="プレビューを全画面表示">⛶</button></div></div>
-          <div class="preview-viewport" id="previewViewport"><div class="preview-stage" id="previewStage"><div class="preview-placeholder"><div class="play-symbol">▶</div><strong>Editool</strong><span>素材をタイムラインに追加すると、ここで確認できます</span></div><canvas id="previewCanvas" width="1920" height="1080" aria-label="タイムライン全体のプレビュー"></canvas><video id="videoPreview" playsinline muted hidden></video><img id="imagePreview" hidden alt="プレビュー"><div class="watermark" id="watermark">Editool</div></div></div>
-          <div class="transport"><button class="icon-btn" id="toStartBtn">|◀</button><button class="play-btn" id="playBtn">▶</button><button class="icon-btn" id="toEndBtn">▶|</button><span class="timecode" id="timecode">00:00:00.00</span><span class="transport-spacer"></span><span class="eyebrow">PREVIEW</span><select id="previewQuality"><option>低</option><option selected>中</option><option>高</option></select></div>
+
+    <section id="editor" class="screen editor-screen hidden">
+      <header class="editor-topbar">
+        <button class="icon-btn" data-act="home" aria-label="ホームへ">⌂</button>
+        <div class="project-heading"><strong id="project-title">Untitled</strong><span id="save-state">● 保存済み</span></div>
+        <div class="top-actions">
+          <button class="icon-btn" data-act="undo" title="元に戻す">↶</button>
+          <button class="icon-btn" data-act="redo" title="やり直す">↷</button>
+          <button class="top-export" data-act="export">書き出し</button>
+        </div>
+      </header>
+
+      <main class="editor-main">
+        <section class="preview-column">
+          <div class="preview-toolbar">
+            <div class="preview-label"><span class="live-dot"></span> PREVIEW <span id="preview-quality">1080 × 1920</span></div>
+            <div class="preview-tools">
+              <button class="mini-btn" data-act="fit-preview" title="プレビュー調整">⛶</button>
+              <button class="mini-btn" data-act="fullscreen" title="全画面">□</button>
+            </div>
+          </div>
+          <div class="preview-stage-wrap" id="preview-stage-wrap">
+            <canvas id="stage" width="1080" height="1920"></canvas>
+            <div class="stage-empty" id="stage-empty">＋ 素材・文字・図形を追加</div>
+            <div class="stage-coordinates" id="stage-coordinates">X 0　Y 0</div>
+          </div>
+          <div class="transport">
+            <div class="transport-left">
+              <button class="transport-btn" data-act="to-start" title="先頭へ">⇤</button>
+              <button class="transport-btn" data-act="step-back" title="1フレーム戻る">‹</button>
+              <button class="play-btn" data-act="play" title="再生">▶</button>
+              <button class="transport-btn" data-act="step-forward" title="1フレーム進む">›</button>
+              <button class="transport-btn" data-act="to-end" title="末尾へ">⇥</button>
+            </div>
+            <div class="time-readout"><b id="time-current">00:00:00:00</b><span>/</span><span id="time-total">00:00:15:00</span></div>
+          </div>
         </section>
-        <section class="timeline-panel panel">
-          <div class="timeline-header"><div><span class="eyebrow">SEQUENCE</span><h2>タイムライン</h2></div><div class="timeline-actions"><button class="tool-btn" id="addTrackBtn">＋ トラック</button><button class="tool-btn" id="deleteBtn">削除</button><button class="icon-btn" id="zoomOutBtn">−</button><input id="zoomSlider" type="range" min="30" max="180" value="80"><button class="icon-btn" id="zoomInBtn">＋</button></div></div>
-          <div class="timeline-scroll" id="timelineScroll"><div class="timeline-inner" id="timelineInner"><div class="ruler-row"><div class="track-label ruler-label">時間</div><div class="ruler" id="ruler"></div></div><div id="tracks"></div></div></div>
-          <div class="timeline-footer"><span id="selectionInfo">素材を選択してください</span><span>Ctrl＋クリックで複数選択 · Shift＋クリックで範囲選択</span></div>
-        </section>
+
+        <aside class="inspector" id="inspector">
+          <div class="inspector-tabs">
+            <button class="inspector-tab active" data-tab="layer">レイヤー</button>
+            <button class="inspector-tab" data-tab="transform">変形</button>
+            <button class="inspector-tab" data-tab="effects">効果</button>
+            <button class="inspector-tab" data-tab="project">設定</button>
+          </div>
+          <div id="inspector-content" class="inspector-content">
+            <div class="inspector-empty">タイムラインのレイヤーを選択すると、ここで詳細を編集できます。</div>
+          </div>
+        </aside>
+      </main>
+
+      <section class="timeline-section">
+        <div class="timeline-toolbar">
+          <div class="timeline-title"><span>▤</span> TIMELINE <small id="clip-count">0 LAYERS</small></div>
+          <div class="timeline-actions">
+            <button class="mini-btn" data-act="add-track" title="トラック追加">＋T</button>
+            <button class="mini-btn" data-act="split" title="再生ヘッドで分割">✂</button>
+            <button class="mini-btn" data-act="zoom-out">−</button>
+            <input id="timeline-zoom" type="range" min="20" max="130" value="55" aria-label="タイムライン倍率">
+            <button class="mini-btn" data-act="zoom-in">＋</button>
+          </div>
+        </div>
+        <div class="timeline-scroll" id="timeline-scroll">
+          <div id="timeline-content" class="timeline-content">
+            <div id="timeline-ruler" class="timeline-ruler"></div>
+            <div id="timeline-tracks" class="timeline-tracks"></div>
+            <div id="playhead" class="playhead"><div class="playhead-cap"></div><div class="playhead-line"></div></div>
+          </div>
+        </div>
       </section>
-      <aside class="inspector-panel panel">
-        <div class="panel-heading"><div><span class="eyebrow">INSPECTOR</span><h2>プロパティ</h2></div></div>
-        <div id="inspectorContent" class="inspector-content"><div class="empty-state">タイムライン上の素材を<br>選択すると設定できます</div></div>
-      </aside>
-    </main>
-    <footer class="statusbar"><span><i class="status-dot"></i> 準備完了</span><span>EDITOOL · LOCAL PROJECT</span></footer>
+
+      <nav class="creation-dock">
+        <button data-act="add-media"><span>▧</span><small>素材</small></button>
+        <button data-act="add-text"><span>T</span><small>文字</small></button>
+        <button data-act="add-shape"><span>◇</span><small>図形</small></button>
+        <button data-act="add-null"><span>◎</span><small>Null</small></button>
+        <button data-act="add-particle"><span>✷</span><small>粒子</small></button>
+        <button data-act="add-template"><span>✩</span><small>テンプレ</small></button>
+        <button data-act="delete-selected"><span>⌫</span><small>削除</small></button>
+      </nav>
+    </section>
+
+    <input id="media-input" type="file" accept="video/*,image/*,audio/*" multiple hidden>
+    <input id="project-input" type="file" accept=".editool,.json,application/json" hidden>
+    <div id="modal-root"></div>
+    <div id="toast-root" aria-live="polite"></div>
   </div>
-  <script src="assets/branding.js"></script>
-  <script src="app.js" defer></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
