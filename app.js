@@ -13,6 +13,8 @@ const DB_NAME = 'editool-studio-db';
 let db;
 let project = null;
 let selectedId = null;
+let selectedIds = new Set();
+let quickImportAfterCreate = false;
 let activeTab = 'layer';
 let zoom = 55;
 let playing = false;
@@ -69,7 +71,7 @@ function setSaveState(text, status='') {
   el.className = status;
 }
 function snapshot() {
-  return {project:clone(project),selectedId};
+  return {project:clone(project),selectedId,selectedIds:Array.from(selectedIds)};
 }
 function pushUndo() {
   if (!project) return;
@@ -79,7 +81,7 @@ function pushUndo() {
   updateUndoButtons();
 }
 function restoreSnapshot(s) {
-  project=s.project; selectedId=s.selectedId;
+  project=s.project; selectedId=s.selectedId; selectedIds=new Set(s.selectedIds||[s.selectedId].filter(Boolean));
   renderAll(); scheduleSave();
 }
 function undo() {
@@ -139,9 +141,9 @@ function scheduleSave() {
 }
 function requestPersistence() {
   if (navigator.storage && navigator.storage.persist) {
-    navigator.storage.persist().then(ok=>{
-      if(ok) console.info('Persistent storage granted');
-    }).catch(()=>{});
+    Promise.resolve(navigator.storage.persisted?.()).then(persisted=>persisted?true:navigator.storage.persist())
+      .then(ok=>{if(ok) console.info('Persistent storage granted');})
+      .catch(()=>{});
   }
 }
 async function loadAsset(assetId) {
@@ -212,8 +214,11 @@ async function importFiles(files) {
 }
 function getClip(id=selectedId) { return project?.clips.find(c=>c.id===id)||null; }
 function getTrack(id) { return project?.tracks.find(t=>t.id===id); }
-function selectClip(id) {
-  selectedId=id;
+function selectClip(id,multi=false) {
+  if(multi) {
+    if(selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+    selectedId=selectedIds.has(id)?id:(Array.from(selectedIds).slice(-1)[0]||null);
+  } else { selectedId=id; selectedIds=new Set(id?[id]:[]); }
   renderInspector(); renderTimeline();
 }
 function getMediaElement(c) {
@@ -232,7 +237,7 @@ function addClip(data) {
   },data);
   project.clips.push(clip);
   project.duration=Math.max(project.duration,clip.start+clipDuration(clip));
-  selectedId=clip.id;
+  selectedId=clip.id; selectedIds=new Set([clip.id]);
   renderAll(); scheduleSave();
   return clip;
 }
@@ -267,10 +272,11 @@ function addTrack() {
   renderAll(); scheduleSave();
 }
 function deleteSelected() {
-  if(!selectedId) return;
+  if(!selectedIds.size && !selectedId) return;
   pushUndo();
-  project.clips=project.clips.filter(c=>c.id!==selectedId);
-  selectedId=null; renderAll(); scheduleSave();
+  const ids=selectedIds.size?selectedIds:new Set([selectedId]);
+  project.clips=project.clips.filter(c=>!ids.has(c.id));
+  selectedId=null; selectedIds.clear(); renderAll(); scheduleSave();
 }
 function splitSelected() {
   const c=getClip();
@@ -304,10 +310,11 @@ function syncMediaToTime(seek=false) {
     const active=local>=0 && local<clipDuration(c);
     if(!active) { if(!el.paused) el.pause(); continue; }
     const src=c.reverse ? (c.out-local*(c.speed||1)) : (c.in+local*(c.speed||1));
-    if(seek || Math.abs((el.currentTime||0)-src)>.35) {
+    if(seek || c.reverse || Math.abs((el.currentTime||0)-src)>.35) {
       try { el.currentTime=clamp(src,0,Math.max(.01,(c.sourceDuration||c.out||5)-.02)); } catch(e){}
     }
     el.playbackRate=clamp(c.speed||1,.25,4);
+    const node=audioNodes.get(c.assetId); if(node) node.gain.gain.value=c.volume??1;
     if(c.type==='video' && !c.reverse && playing && el.paused) el.play().catch(()=>{});
     if(c.type==='audio' && !c.reverse && playing && el.paused) el.play().catch(()=>{});
     if((c.type==='video'||c.type==='audio') && (!playing||c.reverse) && !el.paused) el.pause();
@@ -494,7 +501,7 @@ function renderTimeline() {
   $('#timeline-ruler').innerHTML='';
   for(let t=0;t<=end;t+=1) {
     const tick=document.createElement('div');tick.className='ruler-tick';tick.style.left=(140+t*pps)+'px';
-    tick.innerHTML='<span>'+fmt(t,1).slice(3,8)+'</span>';$('#timeline-ruler').append(tick);
+    tick.innerHTML='<span>'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'</span>';$('#timeline-ruler').append(tick);
   }
   $('#timeline-tracks').innerHTML='';
   for(let i=0;i<project.tracks.length;i++) {
@@ -506,12 +513,13 @@ function renderTimeline() {
     const lane=document.createElement('div');lane.className='track-lane';
     const items=project.clips.filter(c=>c.trackId===track.id);
     for(const c of items) {
-      const el=document.createElement('div');el.className='clip-block '+c.type+(c.id===selectedId?' selected':'');
+      const el=document.createElement('div');el.className='clip-block '+c.type+(selectedIds.has(c.id)||c.id===selectedId?' selected':'');
       el.dataset.clip=c.id;
       el.style.left=(c.start*pps)+'px';
       el.style.width=Math.max(34,clipDuration(c)*pps)+'px';
       const symbol={video:'▣',image:'▧',audio:'♫',text:'T',shape:'◇',null:'◎',particle:'✷'}[c.type]||'•';
       el.innerHTML='<span class="trim-handle left" data-edge="left"></span><span class="clip-symbol">'+symbol+'</span><span class="clip-title">'+esc(c.name||c.type)+'</span><span class="trim-handle right" data-edge="right"></span>';
+      lane.style.setProperty('--grid',pps+'px');
       lane.append(el);
     }
     row.append(lane);$('#timeline-tracks').append(row);
@@ -543,6 +551,7 @@ function renderInspector() {
       field('再生速度','speed',c.speed||1),
       '<label class="check-field"><input data-field="reverse" type="checkbox" '+(c.reverse?'checked':'')+'> 逆再生</label>',
       '<div class="hint">逆再生はプレビュー上でフレームを逆方向に参照します。音声は逆再生されません。</div>',
+      (c.type==='audio'||c.type==='video'?field('音量','volume',c.volume??1):''),
       '</div>',
       c.type==='text'?'<div class="inspector-group"><div class="group-title">テキスト</div><label class="field"><span>内容</span><textarea data-field="text">'+esc(c.text||'')+'</textarea></label>'+field('文字サイズ','fontSize',c.fontSize||90)+field('文字色','color',c.color||'#ffffff','color')+'</div>':'',
       '<div class="inspector-group"><button class="wide-btn" data-act="save-template">このレイヤー構成をテンプレート化</button></div>'
@@ -625,16 +634,17 @@ function createProject(name,w,h,fps,template=null) {
     project.width=template.width||w;project.height=template.height||h;project.fps=template.fps||fps;
     project.clips.forEach(c=>{if(c.assetId&&!media.has(c.assetId))loadAsset(c.assetId);});
   }
-  undoStack=[];redoStack=[];selectedId=project.clips[0]?.id||null;
+  undoStack=[];redoStack=[];selectedId=project.clips[0]?.id||null;selectedIds=new Set(selectedId?[selectedId]:[]);
   project.currentTime=0;
   renderAll();scheduleSave();closeModal();
+  if(quickImportAfterCreate){quickImportAfterCreate=false;setTimeout(()=>$('#media-input').click(),220);}
 }
 async function openProject(id) {
   const p=await dbGet('projects',id);
   if(!p) {toast('プロジェクトが見つかりません','error');return;}
   pausePlayback();
   project=p;project.currentTime=project.currentTime||0;
-  undoStack=[];redoStack=[];selectedId=null;
+  undoStack=[];redoStack=[];selectedId=null;selectedIds.clear();
   const assets=[...new Set(project.clips.filter(c=>c.assetId).map(c=>c.assetId))];
   for(const id of assets) await loadAsset(id);
   renderAll();syncMediaToTime(true);
@@ -712,9 +722,11 @@ function timelinePointerDown(e) {
   if(clipEl) {
     const c=getClip(clipEl.dataset.clip);if(!c)return;
     if(getTrack(c.trackId)?.locked){toast('このトラックはロックされています');return;}
-    selectClip(c.id);
     const edge=e.target.dataset.edge||null;
-    dragState={id:c.id,edge,startX:e.clientX,startY:e.clientY,startTime:c.start,startIn:c.in,startOut:c.out,trackId:c.trackId,mode:edge?'trim':'move',moved:false};
+    if(!selectedIds.has(c.id)||e.ctrlKey||e.metaKey) selectClip(c.id,e.ctrlKey||e.metaKey);
+    selectClip(c.id,e.ctrlKey||e.metaKey);
+    const items=selectedIds.has(c.id)?Array.from(selectedIds).map(id=>{const item=getClip(id);return {id,start:item?.start||0,trackId:item?.trackId};}):[{id:c.id,start:c.start,trackId:c.trackId}];
+    dragState={id:c.id,items,edge,startX:e.clientX,startY:e.clientY,startTime:c.start,startIn:c.in,startOut:c.out,trackId:c.trackId,mode:edge?'trim':'move',moved:false};
     $('#timeline-content').setPointerCapture?.(e.pointerId);
     e.preventDefault();return;
   }
@@ -727,7 +739,7 @@ function timelinePointerMove(e) {
   const dx=(e.clientX-dragState.startX)/zoom;
   if(Math.abs(dx)>.015) dragState.moved=true;
   if(dragState.mode==='move') {
-    c.start=Math.max(0,dragState.startTime+dx);
+    for(const item of (dragState.items||[{id:c.id,start:dragState.startTime}])) { const moving=getClip(item.id); if(moving) moving.start=Math.max(0,item.start+dx); }
     const row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.track-row');
     if(row && !getTrack(row.dataset.track)?.locked) c.trackId=row.dataset.track;
   } else if(dragState.edge==='left') {
@@ -812,6 +824,9 @@ async function exportVideo() {
   const duration=projectEnd();
   if(!confirm('現在のプロジェクトを先頭から '+fmt(duration,project.fps)+' まで書き出します。画面を閉じずにお待ちください。')) return;
   pausePlayback();project.currentTime=0;syncMediaToTime(true);drawStage();
+  const baseWidth=canvas.width,baseHeight=canvas.height;
+  const scale=Number(project.settings.quality||1080)/1080;
+  canvas.width=Math.round(project.width*scale);canvas.height=Math.round(project.height*scale);fitStage();drawStage();
   const stream=canvas.captureStream(project.fps||30);
   let audioDestination=null;
   if(!audioContext) {try{audioContext=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
@@ -828,8 +843,8 @@ async function exportVideo() {
     } catch(e){console.warn('Audio export route unavailable',e);}
   }
   let recorder;
-  try {recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:16000000});}
-  catch(e){toast('書き出しを開始できません: '+e.message,'error');return;}
+  try {recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.min(50000000,Math.max(8000000,canvas.width*canvas.height*(project.fps||30)*.22))});}
+  catch(e){canvas.width=baseWidth;canvas.height=baseHeight;fitStage();drawStage();toast('書き出しを開始できません: '+e.message,'error');return;}
   const chunks=[];
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
   recorder.onerror=e=>toast('書き出しエラー: '+(e.error?.message||'unknown'),'error');
@@ -843,6 +858,7 @@ async function exportVideo() {
     } else exportBlob(blob,file.name);
     toast('動画を書き出しました');
     $('#export-progress').remove();
+    canvas.width=baseWidth;canvas.height=baseHeight;fitStage();drawStage();
   };
   const progress=document.createElement('div');progress.id='export-progress';progress.innerHTML='<div><b>書き出し中</b><span id="export-percent">0%</span></div><div class="progress-track"><i></i></div><small>この画面を開いたままにしてください</small>';
   document.body.append(progress);
@@ -869,8 +885,9 @@ async function exportVideo() {
 function storageInfo() {
   Promise.all([
     navigator.storage?.estimate?.()||Promise.resolve({}),
-    dbAll('projects'),dbAll('assets')
-  ]).then(([estimate,projects,assets])=>{
+    dbAll('projects'),dbAll('assets'),
+    navigator.storage?.persisted?.()||Promise.resolve(false)
+  ]).then(([estimate,projects,assets,persisted])=>{
     const mb=n=>((n||0)/1024/1024).toFixed(1)+' MB';
     showModal('端末内の保存状況','<div class="storage-stat"><span>プロジェクト</span><b>'+projects.length+'</b></div><div class="storage-stat"><span>素材</span><b>'+assets.length+' 個</b></div><div class="storage-stat"><span>使用量</span><b>'+mb(estimate.usage)+'</b></div><div class="storage-stat"><span>推定上限</span><b>'+mb(estimate.quota)+'</b></div><p class="hint">ブラウザのサイトデータ削除、プライベートブラウズ、端末の空き容量不足などで消える可能性があります。大切な作品は .editool 形式でバックアップしてください。</p>','閉じる',closeModal);
   });
@@ -897,7 +914,7 @@ function handleAction(action) {
     case 'step-back':pausePlayback();setPlayhead(project.currentTime-1/project.fps);break;
     case 'step-forward':pausePlayback();setPlayhead(project.currentTime+1/project.fps);break;
     case 'add-media':$('#media-input').click();break;
-    case 'quick-import':newProjectModal();break;
+    case 'quick-import':quickImportAfterCreate=true;newProjectModal();break;
     case 'add-text':addText();break;
     case 'add-shape':addShape();break;
     case 'add-null':addNull();break;
